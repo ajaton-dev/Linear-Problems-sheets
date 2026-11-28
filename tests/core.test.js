@@ -1,20 +1,56 @@
 "use strict";
 
-const assert = require("node:assert/strict");
+const strictAssert = require("node:assert/strict");
+const assert = Object.create(strictAssert);
+assert.deepEqual = (actual, expected, message) =>
+  strictAssert.deepStrictEqual(JSON.parse(JSON.stringify(actual)), expected, message);
 const test = require("node:test");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const context = vm.createContext({ window: {} });
+for (const filename of [
+  "fraction.js",
+  "problem.js",
+  "simplex.js",
+  "phases.js",
+  "analysis.js",
+].map((name) => path.join(__dirname, "..", "src", "core", name))) {
+  vm.runInContext(fs.readFileSync(filename, "utf8"), context, {
+    filename,
+  });
+}
+vm.runInContext(
+  fs.readFileSync(path.join(__dirname, "..", "src", "data", "presets.js"), "utf8"),
+  context,
+  { filename: "src/data/presets.js" },
+);
+const app = context.window.App;
+const Fraction = app.core.Fraction;
+const PRESETS = app.presets.all;
 const {
-  Fraction,
-  PRESETS,
   buildColumns,
-  buildExpectedNext,
-  buildInitialTableau,
-  computeStandardChoice,
   costsForColumns,
   normBasisLabel,
   normalizeConstraint,
-  phaseOneModel,
+} = app.core.problem;
+const {
+  buildExpectedNext,
+  computeStandardChoice,
   tableauOptimal,
-} = require("../src/script.js");
+} = app.core.simplex;
+const { buildInitialTableau, phaseOneModel } = app.core.phases;
+
+test("core modules have no browser or UI dependencies", () => {
+  const coreDirectory = path.join(__dirname, "..", "src", "core");
+  for (const filename of fs.readdirSync(coreDirectory).filter((name) => name.endsWith(".js"))) {
+    const source = fs.readFileSync(path.join(coreDirectory, filename), "utf8");
+    const withoutComments = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, "");
+    const withoutAppInit = withoutComments.replace(/window\.App/g, "");
+    assert.doesNotMatch(withoutAppInit, /\b(?:document|localStorage|window)\b|App\.ui|App\.state/);
+  }
+});
 
 const expectedPresets = {
   p1: {
@@ -507,4 +543,51 @@ test("Ex5 is infeasible in the exact solver and Phase 1", () => {
     status: "INFEASIBLE",
     w: "-1",
   });
+});
+
+test("Phase 2 builder removes artificial columns from a feasible Phase 1 tableau", () => {
+  const { problem, tableau: initial } = makeProblem(PRESETS.ex3);
+  const phaseOne = solveTableau(problem, initial);
+  const phaseTwo = app.core.phases.buildPhase2(problem, phaseOne.tableau);
+  assert.equal(phaseOne.unbounded, false);
+  assert.equal(phaseTwo.error, undefined);
+  assert.equal(phaseTwo.model.phase, "2");
+  assert.equal(phaseTwo.initial.cols.some((col) => col.type === "a"), false);
+  assert.equal(phaseTwo.initial.basis.length, phaseOne.tableau.basis.length);
+});
+
+test("pure comparison accepts dash ratios for non-positive pivot entries", () => {
+  const zero = Fraction.zero();
+  const expected = {
+    basis: ["s1"],
+    cb: [zero],
+    b: [zero],
+    A: [[zero]],
+    zval: zero,
+    zj: [zero],
+    cjz: [zero],
+    cols: [{ key: "x1", type: "x" }],
+    enterCol: 0,
+  };
+  const current = {
+    inputs: {
+      basis: ["s1"],
+      cb: [{ empty: true }],
+      b: [{ empty: true }],
+      A: [[{ empty: true }]],
+      zval: { empty: true },
+      zj: [{ empty: true }],
+      cjz: [{ empty: true }],
+    },
+  };
+  const previous = {
+    inputs: { ratio: [{ empty: false, frac: null, raw: "-" }] },
+    A: [[zero]],
+    b: [Fraction.parse("4")],
+  };
+  const result = app.core.analysis.compareAndMark(current, expected, previous);
+  const ratio = result.cells.find((cell) => cell.role === "ratio");
+  assert.equal(result.wrong, 0);
+  assert.equal(ratio.ok, true);
+  assert.equal(ratio.target, "previous");
 });

@@ -21,17 +21,31 @@ Out for now: Min problems and Big M.
 
 ## Run it
 
-No install needed. Open `index.html` in a browser.
+No install or local server is needed. Open [`src/index.html`](src/index.html)
+directly in a browser (`file://`). VS Code Live Server is optional during
+development.
 
-Run the exact-arithmetic core and preset tests with `node --test test/simplex-core.test.js`.
+Run the exact-arithmetic core and preset tests with
+`node --test tests/core.test.js`.
 
 ## Project layout
 
 ```
-index.html   page structure
-style.css    styling
-script.js    all the logic (fractions, pivot rules, checking)
+src/index.html             page structure and ordered classic scripts
+src/style.css              styling
+src/state.js               shared application state and hooks
+src/data/presets.js        sample problems
+src/storage.js             versioned localStorage wrapper
+src/core/                  exact fractions, problem building, simplex phases and analysis
+src/ui/                    form, tableau, checking and result rendering
+src/main.js                event wiring, startup and saved-session restoration
+tests/core.test.js         exact-arithmetic and preset tests
 ```
+
+Classic scripts load in dependency order: state, presets, storage, core
+(`fraction`, `problem`, `simplex`, `phases`, `analysis`), UI (`dom`,
+`tableau-parse`, `form`, `tableau-render`, `check`, `result-panel`), then
+`main.js`.
 
 ## Contributing
 
