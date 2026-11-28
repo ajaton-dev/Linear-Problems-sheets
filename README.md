@@ -2,7 +2,7 @@
 
 Blank-tableau worksheets for practicing the simplex method, so you spend your time solving, not drawing tables.
 
-> Status: early development. Built for the *Techniques d'optimisation* TD exercises.
+> Status: early development. Built for the *Optimization Techniques* DW exercises.
 
 ## What it does
 
@@ -27,19 +27,33 @@ development.
 
 Run the exact-arithmetic core and preset tests with
 `node --test tests/core.test.js`.
+## Project Layout
 
-## Project layout
-
-```
-src/index.html             page structure and ordered classic scripts
-src/style.css              styling
-src/state.js               shared application state and hooks
-src/data/presets.js        sample problems
-src/storage.js             versioned localStorage wrapper
-src/core/                  exact fractions, problem building, simplex phases and analysis
-src/ui/                    form, tableau, checking and result rendering
-src/main.js                event wiring, startup and saved-session restoration
-tests/core.test.js         exact-arithmetic and preset tests
+```text
+src/
+├── index.html
+├── style.css
+├── main.js                 # App wiring + initialization
+├── state.js                # Single shared state object
+├── storage.js              # Safe localStorage wrapper for app state
+│
+├── core/                   # Pure logic (NO DOM, runs in Node)
+│   ├── analysis.js         # Returns status: optimal / unbounded / multiple / degenerate
+│   ├── fraction.js         # Exact fraction calculator (prevents rounding errors)
+│   ├── phases.js           # Phase 1 → Phase 2 transition & infeasibility checks
+│   ├── problem.js          # Builds/normalizes the LP, typed columns, and relations
+│   └── simplex.js          # Pivot selection, expected next tableau, optimality checks
+│
+├── data/
+│   └── presets.js          # Predefined LP presets for testing
+│
+└── ui/                     # DOM manipulation only
+    ├── check.js            # Validates user answers & reveals correct tableaux
+    ├── dom.js              # Helpers (\$, esc, sb, cell builders, getInput)
+    ├── form.js             # Builds LP input form, live preview, & initial tableau
+    ├── result-panel.js     # Renders final solver analysis data
+    ├── tableau-parse.js    # Reads input cells from DOM & parses to solver model
+    └── tableau-render.js   # Renders Simplex tableaux to the DOM
 ```
 
 Classic scripts load in dependency order: state, presets, storage, core

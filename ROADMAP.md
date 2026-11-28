@@ -1,23 +1,27 @@
 # Roadmap & Upcoming Patches
 
-Planned bug fixes , documentation updates, and features for **LinearProgrammingSheet**.
+Planned bug fixes, documentation updates, and features for **LinearProgrammingSheet**.
 
 ## 🐛 Bug Fixes (`fix`)
 - [ ] **Phase 2 Initial Tableau:** Add the missing "Check answer" and "Reveal Tableau" buttons to the first tableau of Phase 2.
-
 - [ ] **"Clean" Table Style Layout:** Move the decision variables row ($x_1, x_2, \dots$) (the one between $C_B$ and $b$) up, and use the freed space to display the objective $x$ coefficients (matching the "Academic" style for better clarity).
+- [ ] **Manually Removing First Generated Tableau:** Deleting the first generated tableau (via the "Generate first tableau" button and then clicking "Remove") prevents the user from using <ins>Check His Work</ins> or <ins>Reveal Tableau</ins>.
 
-
-- [ ] **Manually Removing first generated tableau  :** Deleting first generated tableau (through "Generate first tableau" button and deleting it with "Remove" button) doesn't allow the user to <ins>Check His Work</ins> or <ins>Reveal Tableau</ins> . 
 ## 📖 Documentation & UX (`doc`)
 - [ ] **Pivot Hint Disclaimer:** Add a clear warning/tooltip informing users that the "Pivot hint" highlights the standard textbook pivot rule and does not necessarily reflect their personal pivot path.
 
 ## ♻️ Refactoring (`refactor`)
-- [ ] **Refactor script.js :** split the single script.js into ES modules without any behaviour changes . This is very necessary for easier future scalability and readability. (<ins>**MANDATORY CHANGE**</ins>)
+- [x] **Refactor `script.js`:** Split the single `script.js` into ES modules without any behavior changes. This is necessary for future scalability and readability (<ins>**MANDATORY CHANGE**</ins>).
 
 ## ✨ New Features (`feat`)
-- [ ] **Standard form explanation :** Allow for an option to demonstration on how constraints where normalized . In addition , allow the user to see the additional variables in the constraints like slack $S_i$ , excess $e_i$ or additional variables $a_i$ (after adding big M method feature)
-- [ ] **Equivalent values of $C_j - Z_j$:** Treat the case when we have 2 or more choices of pivots by following the **Greatest Improvement Rule (Largest Objective Change Tie-Breaker)**:
+- [ ] **Phase 1 Auxiliary Objective ($W$) Preview & Tableau Notation:**
+  * **Preview Tab Display:** Explicitly display the Phase 1 auxiliary objective function being minimized ($\min W = \sum a_i$, or equivalently $\max (-W) = -\sum a_i$) in the preview tab alongside the normalized constraints *(exact UI/UX layout to be finalized later)*.
+  * **Phase 1 Tableau Labels:** Update the Phase 1 tableau row labels to use $W_j$ and $C_j - W_j$ instead of $Z_j$ and $C_j - Z_j$, clearly distinguishing the Phase 1 auxiliary objective from the original Phase 2 objective ($Z$).
+  * **Phase 2 Transition:** Automatically revert the labels back to $Z_j$ and $C_j - Z_j$ once Phase 1 finishes ($W = 0$) and the user transitions to Phase 2.
+
+- [ ] **Standard Form Explanation:** Allow for an option to demonstrate how constraints were normalized. In addition, allow the user to see the added variables in the constraints, such as slack ($s_i$), surplus/excess ($e_i$), or artificial variables ($a_i$) (after adding the Big-M method feature).
+
+- [ ] **Equivalent Values of $C_j - Z_j$ (Tie-Breaker):** Treat the case when there are 2 or more choices of pivots by following the **Greatest Improvement Rule (Largest Objective Change Tie-Breaker)**:
 
   When two or more entering variables $x_j$ have equal $C_j - Z_j$ values in the Simplex method:
 
@@ -37,7 +41,7 @@ Planned bug fixes , documentation updates, and features for **LinearProgrammingS
   * **Pivot Row:** $i^*$ *(the row that produced $\theta_{j^*}$)*
   * **Pivot Element:** $a_{i^* j^*}$
 
-- [ ] **Equivalent values of Ratio (Degeneracy Tie-Breaker):** Treat the case when two or more rows produce the same minimum ratio $\theta_{\min}$ by following the **Minimum Row Coefficient Sum Rule**:
+- [ ] **Equivalent Values of Ratio (Degeneracy Tie-Breaker):** Treat the case when two or more rows produce the same minimum ratio $\theta_{\min}$ by following the **Minimum Row Coefficient Sum Rule**:
 
   When two or more leaving rows $i$ tie for the minimum ratio $\theta_{\min} = \min_{a_{ik} > 0} \left( \frac{b_i}{a_{ik}} \right)$ in pivot column $k$:
 
@@ -45,12 +49,11 @@ Planned bug fixes , documentation updates, and features for **LinearProgrammingS
 
      $$S_i = \sum_{j=1}^{n} a_{ij}$$
 
-     *(Sum all constraint coefficients $a_{ij}$ across row $i$, excluding the RHS $b_i$ and the ratio column).*
+     *(Sum all constraint coefficients $a_{ij}$ across row $i$, excluding the RHS $b_i$ and the ratio column)*.
 
   2. **Leaving Row Selection Rule:**
 
      $$i^* = \arg\min_{i \in \{\text{tied}\}} \left( S_i \right) = \arg\min_{i \in \{\text{tied}\}} \left( \sum_{j=1}^{n} a_{ij} \right)$$
-
 
   * **Pivot Column:** $k$ *(the selected entering variable column)*
   * **Pivot Row (Leaving Variable):** $i^*$ *(the tied row with the **minimum** sum of coefficients $S_i$)*
