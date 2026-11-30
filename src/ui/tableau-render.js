@@ -216,6 +216,7 @@
   }
 
   function togglePhase2Prefill(section, button) {
+    App.ui.tableauExplanation.invalidate(section);
     var seed = JSON.parse(section.getAttribute("data-prefill-seed") || "{}");
     var isPrefilled = section.getAttribute("data-prefilled") === "true";
     if (isPrefilled) {

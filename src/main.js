@@ -12,6 +12,7 @@
         cj: model.cj,
         prefillSeed: seed ? JSON.parse(seed) : null,
         prefilled: section.getAttribute("data-prefilled") === "true",
+        explanations: section._calculationExplanations || null,
         cells: [].map.call(
           section.querySelectorAll("input[data-role]"),
           function (input) {
@@ -105,6 +106,7 @@
         : null,
       tables: problem ? serializeTables() : [],
       hint: App.ui.dom.$("hint").checked,
+      cellExplanations: App.ui.dom.$("cellExplanations").checked,
       autosave: true,
     });
   }
@@ -114,6 +116,10 @@
     App.state.restoring = true;
     try {
       App.ui.dom.$("autosave").checked = !!saved.autosave;
+      App.ui.dom.$("cellExplanations").checked = saved.cellExplanations !== false;
+      App.ui.tableauExplanation.setEnabled(
+        App.ui.dom.$("cellExplanations").checked,
+      );
       if (saved.nv) App.ui.dom.$("nv").value = saved.nv;
       if (saved.mc) App.ui.dom.$("mc").value = saved.mc;
       App.ui.form.renderForm();
@@ -171,6 +177,12 @@
               item.prefillSeed,
               item.prefilled ? ["basis", "a", "b"] : null,
             );
+            if (item.explanations) {
+              App.ui.tableauExplanation.restore(
+                App.ui.dom.getTableSections().slice(-1)[0],
+                item.explanations,
+              );
+            }
           }
         } else {
           var hasArtificials = App.state.problem.cols.some(function (column) {
@@ -244,6 +256,7 @@
   }
 
   function bindEvents() {
+    App.ui.tableauExplanation.bind();
     function bind(id, eventName, handler) {
       var element = App.ui.dom.$(id);
       if (element) element.addEventListener(eventName, handler);
@@ -292,6 +305,10 @@
       App.ui.tableauRender.updateHints();
       saveStateMaybe();
     });
+    bind("cellExplanations", "change", function (event) {
+      App.ui.tableauExplanation.setEnabled(event.currentTarget.checked);
+      saveStateMaybe();
+    });
     bind("autosave", "change", function (event) {
       if (!event.currentTarget.checked) App.storage.remove();
       else saveStateMaybe();
@@ -314,6 +331,9 @@
       if (!section || !App.state.problem) {
         saveStateMaybe();
         return;
+      }
+      if (event.target.getAttribute("data-role") !== "ratio") {
+        App.ui.tableauExplanation.invalidate(section);
       }
       App.ui.tableauRender.updateHints();
       App.ui.tableauRender.updatePhaseControls();
