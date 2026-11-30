@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var App = window.App = window.App || {};
+  var App = (window.App = window.App || {});
   App.ui = App.ui || {};
 
   function addTable(first, model, initial, prefillSeed, prefillRoles) {
@@ -17,11 +17,12 @@
     var rowCount = problem.m;
     var columnCount = model.cols.length;
     var academic = problem.st === "B";
-    var phaseLabel = model.phase === "1"
-      ? " — Phase 1"
-      : model.phase === "2"
-        ? " — Phase 2"
-        : "";
+    var phaseLabel =
+      model.phase === "1"
+        ? " — Phase 1"
+        : model.phase === "2"
+          ? " — Phase 2"
+          : "";
     var seedText = prefillSeed ? JSON.stringify(prefillSeed) : "";
     var controls =
       '<div class="tctl">' +
@@ -56,27 +57,44 @@
       controls +
       '</div><div class="wrap"><table>';
 
-    var variableHeaders = model.cols.map(function (column, index) {
-      return (
-        "<th" +
-        (index === 0 && !academic ? ' class="sepl"' : "") +
-        ">" +
-        App.ui.dom.sb(column.type, parseInt(column.key.slice(1), 10)) +
-        "</th>"
-      );
-    }).join("");
+    var variableHeaders = model.cols
+      .map(function (column, index) {
+        return (
+          "<th" +
+          (index === 0 && !academic ? ' class="sepl"' : "") +
+          ">" +
+          App.ui.dom.sb(column.type, parseInt(column.key.slice(1), 10)) +
+          "</th>"
+        );
+      })
+      .join("");
     if (academic) {
       html +=
         '<tr><th>Max</th><th colspan="2">C<sub>j</sub></th>' +
-        model.cj.map(function (value) {
-          return "<th>" + App.ui.dom.esc(value) + "</th>";
-        }).join("") +
+        model.cj
+          .map(function (value) {
+            return "<th>" + App.ui.dom.esc(value) + "</th>";
+          })
+          .join("") +
         "<th></th></tr>" +
         "<tr><th>c<sub>B</sub></th><th>B</th><th>b</th>" +
         variableHeaders +
         "<th>Ratio</th></tr>";
     } else {
       html +=
+        '<tr><th colspan="2">c<sub>j</sub></th>' +
+        model.cj
+          .map(function (value, index) {
+            return (
+              "<th" +
+              (index === 0 ? ' class="sepl"' : "") +
+              ">" +
+              App.ui.dom.esc(value) +
+              "</th>"
+            );
+          })
+          .join("") +
+        '<th class="sepl void"></th><th class="void"></th></tr>' +
         "<tr><th>Basis</th><th>c<sub>B</sub></th>" +
         variableHeaders +
         '<th class="sepl">b</th><th>Ratio</th></tr>';
@@ -84,15 +102,23 @@
     for (var rowIndex = 0; rowIndex < rowCount; rowIndex++) {
       var cells = [];
       for (var columnIndex = 0; columnIndex < columnCount; columnIndex++) {
-        cells.push(App.ui.dom.cell("", columnIndex === 0 && !academic ? "sepl" : "", {
-          role: "a",
-          row: rowIndex,
-          col: columnIndex,
-        }));
+        cells.push(
+          App.ui.dom.cell("", columnIndex === 0 && !academic ? "sepl" : "", {
+            role: "a",
+            row: rowIndex,
+            col: columnIndex,
+          }),
+        );
       }
-      var basisCell = App.ui.dom.cell("", "b", { role: "basis", row: rowIndex });
+      var basisCell = App.ui.dom.cell("", "b", {
+        role: "basis",
+        row: rowIndex,
+      });
       var cbCell = App.ui.dom.cell("", "", { role: "cb", row: rowIndex });
-      var bCell = App.ui.dom.cell("", academic ? "" : "sepl", { role: "b", row: rowIndex });
+      var bCell = App.ui.dom.cell("", academic ? "" : "sepl", {
+        role: "b",
+        row: rowIndex,
+      });
       html +=
         "<tr>" +
         (academic
@@ -112,8 +138,12 @@
     var cjzCells = [];
     for (columnIndex = 0; columnIndex < columnCount; columnIndex++) {
       var className = columnIndex === 0 && !academic ? "sepl" : "";
-      zjCells.push(App.ui.dom.cell("", className, { role: "zj", col: columnIndex }));
-      cjzCells.push(App.ui.dom.cell("", className, { role: "cjz", col: columnIndex }));
+      zjCells.push(
+        App.ui.dom.cell("", className, { role: "zj", col: columnIndex }),
+      );
+      cjzCells.push(
+        App.ui.dom.cell("", className, { role: "cjz", col: columnIndex }),
+      );
     }
     if (academic) {
       html +=
@@ -126,13 +156,13 @@
         "<td></td></tr>";
     } else {
       html +=
-        '<tr class="z"><td></td><td class="lab">z<sub>j</sub></td>' +
+        '<tr class="z"><td class="void"></td><td class="lab">z<sub>j</sub></td>' +
         zjCells.join("") +
         App.ui.dom.cell("", "sepl", { role: "zval" }) +
-        "<td></td></tr>" +
-        '<tr><td></td><td class="lab">c<sub>j</sub> - z<sub>j</sub></td>' +
+        '<td class="void"></td></tr>' +
+        '<tr><td class="void"></td><td class="lab">c<sub>j</sub> - z<sub>j</sub></td>' +
         cjzCells.join("") +
-        '<td class="sepl"></td><td></td></tr>';
+        '<td class="sepl void"></td><td class="void"></td></tr>';
     }
     html += '</table></div><div class="note" data-note></div></section>';
     App.ui.dom.$("out").insertAdjacentHTML("beforeend", html);
@@ -149,7 +179,8 @@
     sections.forEach(function (section, index) {
       var heading = section.querySelector(".tt > b");
       var phase = section.getAttribute("data-phase");
-      var label = phase === "1" ? " - Phase 1" : phase === "2" ? " - Phase 2" : "";
+      var label =
+        phase === "1" ? " - Phase 1" : phase === "2" ? " - Phase 2" : "";
       if (heading) heading.textContent = "Tableau " + (index + 1) + label;
     });
     App.state.tableauCount = sections.length;
@@ -171,13 +202,16 @@
     }
     for (var rowIndex = 0; rowIndex < rowCount; rowIndex++) {
       if (includes("basis")) {
-        App.ui.dom.getInput(section, "basis", rowIndex).value = expected.basis[rowIndex];
+        App.ui.dom.getInput(section, "basis", rowIndex).value =
+          expected.basis[rowIndex];
       }
       if (includes("cb")) {
-        App.ui.dom.getInput(section, "cb", rowIndex).value = expected.cb[rowIndex].toString();
+        App.ui.dom.getInput(section, "cb", rowIndex).value =
+          expected.cb[rowIndex].toString();
       }
       if (includes("b")) {
-        App.ui.dom.getInput(section, "b", rowIndex).value = expected.b[rowIndex].toString();
+        App.ui.dom.getInput(section, "b", rowIndex).value =
+          expected.b[rowIndex].toString();
       }
       if (includes("ratio")) {
         App.ui.dom.getInput(section, "ratio", rowIndex).value = "";
@@ -208,7 +242,8 @@
     var note = section.querySelector("[data-note]");
     if (showNote !== false) {
       note.textContent =
-        "Revealed from your chosen pivot." + (expected.soft ? " " + expected.soft : "");
+        "Revealed from your chosen pivot." +
+        (expected.soft ? " " + expected.soft : "");
     }
     updateHints();
     updatePhaseControls();
@@ -219,11 +254,13 @@
     var seed = JSON.parse(section.getAttribute("data-prefill-seed") || "{}");
     var isPrefilled = section.getAttribute("data-prefilled") === "true";
     if (isPrefilled) {
-      section.querySelectorAll(
-        'input[data-role="basis"], input[data-role="a"], input[data-role="b"]',
-      ).forEach(function (input) {
-        input.value = "";
-      });
+      section
+        .querySelectorAll(
+          'input[data-role="basis"], input[data-role="a"], input[data-role="b"]',
+        )
+        .forEach(function (input) {
+          input.value = "";
+        });
       section.setAttribute("data-prefilled", "false");
       button.textContent = "Show Phase 2 prefill";
       clearMarks(section);
@@ -232,12 +269,17 @@
       return;
     }
     var model = App.ui.tableauParse.getTableModel(section, App.state.problem);
-    fillTableau(section, {
-      cols: model.cols,
-      basis: seed.basis,
-      A: seed.A,
-      b: seed.b,
-    }, ["basis", "a", "b"], false);
+    fillTableau(
+      section,
+      {
+        cols: model.cols,
+        basis: seed.basis,
+        A: seed.A,
+        b: seed.b,
+      },
+      ["basis", "a", "b"],
+      false,
+    );
     section.setAttribute("data-prefilled", "true");
     button.textContent = "Hide Phase 2 prefill";
     App.hooks.save && App.hooks.save();
@@ -251,7 +293,10 @@
     if (!problem) return;
     var sections = App.ui.dom.getTableSections();
     var section = sections[sections.length - 1];
-    if (!section || App.ui.tableauParse.getTableModel(section, problem).phase !== "1") {
+    if (
+      !section ||
+      App.ui.tableauParse.getTableModel(section, problem).phase !== "1"
+    ) {
       return;
     }
     var tableau = App.ui.tableauParse.parseTableau(problem, section, true);
@@ -273,15 +318,18 @@
       });
       if (!enabled) return;
       var problem = App.state.problem;
-      var tableau = problem && App.ui.tableauParse.parseTableau(problem, section, true);
+      var tableau =
+        problem && App.ui.tableauParse.parseTableau(problem, section, true);
       if (!tableau) return;
       var choice = App.core.simplex.computeStandardChoice(problem, tableau);
       if (choice.entering == null || !choice.leavingSet.length) return;
       var entering = choice.entering;
       var leaving = choice.leavingSet[0];
-      section.querySelectorAll('input[data-col="' + entering + '"]').forEach(function (input) {
-        input.parentElement.classList.add("hint-col");
-      });
+      section
+        .querySelectorAll('input[data-col="' + entering + '"]')
+        .forEach(function (input) {
+          input.parentElement.classList.add("hint-col");
+        });
       ["basis", "cb", "b", "ratio"].forEach(function (role) {
         var input = App.ui.dom.getInput(section, role, leaving);
         if (input) input.parentElement.classList.add("hint-row");
