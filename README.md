@@ -12,7 +12,7 @@ Blank-tableau worksheets for practicing the simplex method, so you spend your ti
 - You fill in the following tableaux yourself, in one of two layouts:
   - **Compact (default):** Mirrors the systems of equations in matrix form Ax = b **[A | b]** variable names (x) serve as column headers, the body holds the constraint coefficients (A), and the right-hand side constants (b) sit in the rightmost column.
   - **Academic:** Follows the classic university class tableau format.
-- Optional helpers: check your work, reveal a tableau, load preset exercises, highlight the pivot hint.
+- Optional helpers: check your work, reveal a tableau, load preset exercises, highlight the pivot hint and cell changes explanations (by hovering on a cell to see answer details)
 
 Exact fractions are used for all checking (no floating-point errors).
 
