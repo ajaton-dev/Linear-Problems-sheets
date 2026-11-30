@@ -59,6 +59,7 @@
       return;
     }
     if (action === "remove") {
+      App.ui.tableauExplanation.invalidate(section);
       section.remove();
       App.ui.tableauRender.renumber();
       App.ui.tableauRender.updateHints();
@@ -104,6 +105,7 @@
       return;
     }
     if (action === "reveal") {
+      App.ui.tableauExplanation.attach(section, previousSection, expected.explanations);
       App.ui.tableauRender.fillTableau(section, expected);
       return;
     }

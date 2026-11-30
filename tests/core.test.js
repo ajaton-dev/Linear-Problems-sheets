@@ -591,3 +591,66 @@ test("pure comparison accepts dash ratios for non-positive pivot entries", () =>
   assert.equal(ratio.ok, true);
   assert.equal(ratio.target, "previous");
 });
+
+test("pivot explanations use exact values across consecutive simplex iterations", () => {
+  const { problem, tableau: previous } = makeProblem({
+    z: ["3", "2"],
+    cons: [
+      { a: ["2", "1"], b: "5", rel: "<=" },
+      { a: ["1", "1"], b: "4", rel: "<=" },
+    ],
+  });
+  const first = buildExpectedNext(
+    problem,
+    previous,
+    ["x1", "s2"],
+    previous.cj,
+    previous.cols,
+  );
+  assert.equal(first.error, undefined);
+  assert.equal(first.explanations.current.a[0][1].calculation, "1 ÷ 2 = 1/2");
+  assert.equal(first.explanations.current.b[0].calculation, "5 ÷ 2 = 5/2");
+  assert.equal(first.explanations.current.a[1][0].calculation, "1 − (1 × 1) = 0");
+  assert.equal(first.explanations.current.b[1].calculation, "4 − (1 × 5/2) = 3/2");
+  assert.equal(first.explanations.current.basis[0].result, "x1");
+  assert.equal(first.explanations.current.zj[1].calculation, "3 × 1/2 + 0 × 1/2 = 3/2");
+  assert.equal(first.explanations.current.zval.calculation, "3 × 5/2 + 0 × 3/2 = 15/2");
+  assert.equal(first.explanations.current.cjz[1].calculation, "2 − 3/2 = 1/2");
+  assert.equal(first.explanations.previous.ratio[0].calculation, "5 ÷ 2 = 5/2");
+  assert.equal(first.explanations.previous.ratio[1].calculation, "4 ÷ 1 = 4");
+
+  const second = buildExpectedNext(
+    problem,
+    first,
+    ["x1", "x2"],
+    first.cj,
+    first.cols,
+  );
+  assert.equal(second.error, undefined);
+  assert.equal(second.explanations.current.a[1][1].calculation, "1/2 ÷ 1/2 = 1");
+  assert.equal(second.explanations.current.b[0].calculation, "5/2 − (1/2 × 3) = 1");
+  assert.equal(second.explanations.previous.ratio[0].calculation, "5/2 ÷ 1/2 = 5");
+});
+
+test("ratio explanation excludes non-positive entering-column coefficients", () => {
+  const { problem, tableau } = makeProblem({
+    z: ["3", "2"],
+    cons: [
+      { a: ["2", "1"], b: "5", rel: "<=" },
+      { a: ["0", "1"], b: "4", rel: "<=" },
+    ],
+  });
+  const next = buildExpectedNext(
+    problem,
+    tableau,
+    ["x1", "s2"],
+    tableau.cj,
+    tableau.cols,
+  );
+  assert.equal(next.error, undefined);
+  assert.equal(next.explanations.previous.ratio[1].result, "—");
+  assert.equal(
+    next.explanations.previous.ratio[1].calculation,
+    "No eligible ratio (entering-column coefficient 0)",
+  );
+});
