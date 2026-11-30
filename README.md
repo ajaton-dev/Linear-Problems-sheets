@@ -2,14 +2,16 @@
 
 Blank-tableau worksheets for practicing the simplex method, so you spend your time solving, not drawing tables.
 
-> Status: early development. Built for the *Optimization Techniques* DW exercises.
+> Status: early development. Built for the *Optimization Techniques (equivalently PLD and OR)*  DW exercises.
 
 ## What it does
 
 - You enter a maximisation LP with `≤`, `≥`, or `=` constraints.
 - Negative right-hand sides are normalized and shown in the preview.
 - Problems needing artificial variables start in Phase 1; feasible problems can continue to Phase 2.
-- You fill in the following tableaux yourself, in one of two layouts (Style A or Style B).
+- You fill in the following tableaux yourself, in one of two layouts:
+  - **Compact (default):** Mirrors the systems of equations in matrix form Ax = b **[A | b]** variable names (x) serve as column headers, the body holds the constraint coefficients (A), and the right-hand side constants (b) sit in the rightmost column.
+  - **Academic:** Follows the classic university class tableau format.
 - Optional helpers: check your work, reveal a tableau, load preset exercises, highlight the pivot hint.
 
 Exact fractions are used for all checking (no floating-point errors).
@@ -17,7 +19,10 @@ Exact fractions are used for all checking (no floating-point errors).
 ## Scope
 
 In: Max problems, `≤` / `≥` / `=` constraints, `x ≥ 0`, standard and two-phase simplex.
-Out for now: Min problems and Big M.
+
+Out for now: Minimization problems , Big M and Duality. 
+
+(Check upcoming features and patches in [ROADMAP.md](https://github.com/ajaton-dev/Linear-Problems-sheets/blob/main/ROADMAP.md))
 
 ## Run it
 

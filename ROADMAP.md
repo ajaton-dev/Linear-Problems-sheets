@@ -4,14 +4,14 @@ Planned bug fixes, documentation updates, and features for **LinearProgrammingSh
 
 ## 🐛 Bug Fixes (`fix`)
 - [ ] **Phase 2 Initial Tableau:** Add the missing "Check answer" and "Reveal Tableau" buttons to the first tableau of Phase 2.
-- [ ] **"Clean" Table Style Layout:** Move the decision variables row ($x_1, x_2, \dots$) (the one between $C_B$ and $b$) up, and use the freed space to display the objective $x$ coefficients (matching the "Academic" style for better clarity).
+- [x] **[FIXED] "Compact" Table Style Layout:** Move the decision variables row ($x_1, x_2, \dots$) (the one between $C_B$ and $b$) up, and use the freed space to display the objective $x$ coefficients (matching the "Academic" style for better clarity).
 - [ ] **Manually Removing First Generated Tableau:** Deleting the first generated tableau (via the "Generate first tableau" button and then clicking "Remove") prevents the user from using <ins>Check His Work</ins> or <ins>Reveal Tableau</ins>.
 
 ## 📖 Documentation & UX (`doc`)
 - [ ] **Pivot Hint Disclaimer:** Add a clear warning/tooltip informing users that the "Pivot hint" highlights the standard textbook pivot rule and does not necessarily reflect their personal pivot path.
 
 ## ♻️ Refactoring (`refactor`)
-- [x] **Refactor `script.js`:** Split the single `script.js` into ES modules without any behavior changes. This is necessary for future scalability and readability (<ins>**MANDATORY CHANGE**</ins>).
+- [x] **[DONE] Refactor `script.js`:** Split the single `script.js` into ES modules without any behavior changes. This is necessary for future scalability and readability (<ins>**MANDATORY CHANGE**</ins>).
 
 ## ✨ New Features (`feat`)
 - [ ] **Phase 1 Auxiliary Objective ($W$) Preview & Tableau Notation:**

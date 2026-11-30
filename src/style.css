@@ -246,6 +246,21 @@ td.chk-ok {
   background: rgba(47, 93, 80, 0.14);
 }
 
+th.void,
+td.void {
+  border: 0;
+  background: transparent;
+}
+
+th.sepl.void,
+td.sepl.void {
+  border-left: 3px solid var(--acc);
+}
+
+tr.z td.void {
+  border-top: 0;
+}
+
 td.chk-bad {
   background: rgba(180, 57, 57, 0.16);
 }
