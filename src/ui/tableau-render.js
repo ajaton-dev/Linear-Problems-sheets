@@ -77,6 +77,17 @@
         "<th>Ratio</th></tr>";
     } else {
       html +=
+        '<tr><th colspan="2">c<sub>j</sub></th>' +
+        model.cj.map(function (value, index) {
+          return (
+            "<th" +
+            (index === 0 ? ' class="sepl"' : "") +
+            ">" +
+            App.ui.dom.esc(value) +
+            "</th>"
+          );
+        }).join("") +
+        '<th class="sepl"></th><th></th></tr>' +
         "<tr><th>Basis</th><th>c<sub>B</sub></th>" +
         variableHeaders +
         '<th class="sepl">b</th><th>Ratio</th></tr>';
