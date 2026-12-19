@@ -8,7 +8,7 @@ Planned bug fixes, documentation updates, and features for **LinearProgrammingSh
 - [ ] **Manually Removing First Generated Tableau:** Deleting the first generated tableau (via the "Generate first tableau" button and then clicking "Remove") prevents the user from using <ins>Check His Work</ins> or <ins>Reveal Tableau</ins>.
 
 ## 📖 Documentation & UX (`doc`)
-- [ ] **Pivot Hint Disclaimer:** Add a clear warning/tooltip informing users that the "Pivot hint" highlights the standard textbook pivot rule and does not necessarily reflect their personal pivot path.
+- [x] **Pivot Hint Disclaimer:** Add a clear warning/tooltip informing users that the "Pivot hint" highlights the standard textbook pivot rule and does not necessarily reflect their personal pivot path.
 
 ## ♻️ Refactoring (`refactor`)
 - [x] **[DONE] Refactor `script.js`:** Split the single `script.js` into ES modules without any behavior changes. This is necessary for future scalability and readability (<ins>**MANDATORY CHANGE**</ins>).

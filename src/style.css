@@ -358,6 +358,15 @@ td.explanation-source {
   flex-wrap: wrap;
 }
 
+  footer.disclaimer {
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid currentColor;
+    opacity: 0.7;
+    font-size: 0.875rem;
+  }
+
+
 @media print {
   body {
     padding: 0;
@@ -366,6 +375,7 @@ td.explanation-source {
   .ctl,
   .cell-explanation,
   .tt button,
+  footer.disclaimer,
   #bar {
     display: none;
   }

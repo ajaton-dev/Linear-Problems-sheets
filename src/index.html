@@ -13,7 +13,9 @@
     <main>
       <h1>Simplex Tableau Sheet</h1>
       <p class="sub">
-        Maximise a linear objective with &le;, &ge; or = constraints. Negative
+        A worksheet for practicing the simplex method on linear programs : it
+        draws the tableaux so you don't have to.<br />
+        Maximise a linear objective with &le; , &ge; or = constraints. Negative
         right-hand sides are normalized before the starting tableau is built.
       </p>
 
@@ -43,8 +45,9 @@
           <label>
             <input type="radio" name="st" value="A" checked />
             <b>Compact Style (Recommended)</b>
-            <small> 
-              Same info as Academic, b sits on the right like a standard [A | b] matrix system.
+            <small>
+              Same info as Academic, b sits on the right like a standard [A | b]
+              matrix system.
             </small>
           </label>
           <label>
@@ -72,7 +75,10 @@
         <button id="startPhase2" hidden>Start Phase 2</button>
         <button id="analyse" class="ghost">Analyse</button>
         <label><input id="hint" type="checkbox" /> Hint pivot</label>
-        <label><input id="cellExplanations" type="checkbox" checked /> Cell explanations</label>
+        <label
+          ><input id="cellExplanations" type="checkbox" checked /> Cell
+          explanations</label
+        >
         <label><input id="autosave" type="checkbox" /> Auto-save</label>
         <button id="printBtn" class="ghost">Print</button>
       </div>
@@ -97,5 +103,11 @@
     <script src="ui/check.js"></script>
     <script src="ui/result-panel.js"></script>
     <script src="main.js"></script>
+    <footer class="disclaimer" aria-label="Disclaimer">
+      <p>
+        Check , Reveal , cell explanations and pivot hints are optional study
+        aids; the solving is still yours.
+      </p>
+    </footer>
   </body>
 </html>
