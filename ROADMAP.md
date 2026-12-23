@@ -6,6 +6,14 @@ Planned bug fixes, documentation updates, and features for **LinearProgrammingSh
 - [ ] **Phase 2 Initial Tableau:** Add the missing "Check answer" and "Reveal Tableau" buttons to the first tableau of Phase 2.
 - [x] **[FIXED] "Compact" Table Style Layout:** Move the decision variables row ($x_1, x_2, \dots$) (the one between $C_B$ and $b$) up, and use the freed space to display the objective $x$ coefficients (matching the "Academic" style for better clarity).
 - [ ] **Manually Removing First Generated Tableau:** Deleting the first generated tableau (via the "Generate first tableau" button and then clicking "Remove") prevents the user from using <ins>Check His Work</ins> or <ins>Reveal Tableau</ins>.
+- [ ] **"Check my work" validates the previous tableau's Ratio column, not the current one's:** Clicking **Check my work** on Tableau *N* marks the Ratio cells of Tableau *N−1* (OK/ERR appears there), while the Ratio column of Tableau *N* itself is left unchecked. All other columns (basis, c<sub>B</sub>, A, b, z<sub>j</sub>, c<sub>j</sub> − z<sub>j</sub>) are checked correctly on the tableau the button belongs to.
+  * **Symptom:** The user clicks the button on Tableau 2 and the red `ERR` shows up on Tableau 1's Ratio cell, which may be off-screen. Tableau 2's own Ratio entries are never validated until a Tableau 3 exists and is checked. The final tableau's Ratio can never be checked.
+  * **Cause:** `compareAndMark()` in `src/core/analysis.js` deliberately emits ratio results with `target: "previous"`, because the ratio depends on the entering column, and that is only known from the basis change in the *current* tableau. `markResults()` in `src/ui/check.js` then routes those marks to `previousSection`.
+  * **Possible fixes** *(to decide later)*:
+    1. Also validate the current tableau's Ratio column using the standard pivot rule (largest c<sub>j</sub> − z<sub>j</sub>), keeping the existing previous-tableau check for the user's actual pivot path.
+    2. Keep the current behavior, but add a clear message in the current tableau's note, e.g. *"Ratio errors found in Tableau N−1"*, and scroll to or highlight the affected cells.
+    3. Let the user pick or confirm the entering column on the tableau itself, so its Ratio can be checked without waiting for the next tableau.
+  * **Related:** The first tableau of each phase has no **Check my work** button (see the Phase 2 Initial Tableau item above), so its Ratio can only be checked from the following tableau.
 
 ## 📖 Documentation & UX (`doc`)
 - [x] **Pivot Hint Disclaimer:** Add a clear warning/tooltip informing users that the "Pivot hint" highlights the standard textbook pivot rule and does not necessarily reflect their personal pivot path.
