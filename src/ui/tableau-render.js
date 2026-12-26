@@ -300,7 +300,12 @@
     ) {
       return;
     }
-    var tableau = App.ui.tableauParse.parseTableau(problem, section, true);
+    var chain = App.core.phases.rebuildTableauChain(
+      problem,
+      App.ui.tableauParse.getTableauChain(problem),
+    );
+    if (chain.error) return;
+    var tableau = chain.tableaux[chain.tableaux.length - 1];
     if (
       tableau &&
       App.core.simplex.tableauOptimal(problem, tableau) &&

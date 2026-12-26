@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var App = window.App = window.App || {};
+  var App = (window.App = window.App || {});
   App.core = App.core || {};
 
   function computeStandardChoice(problem, tableau) {
@@ -25,7 +25,12 @@
       }
     });
     if (!enteringSet.length) {
-      return { enteringSet: [], leavingSet: [], entering: null, ratioTie: false };
+      return {
+        enteringSet: [],
+        leavingSet: [],
+        entering: null,
+        ratioTie: false,
+      };
     }
 
     var entering = enteringSet[0];
@@ -57,19 +62,31 @@
     });
   }
 
-  function buildExpectedNext(problem, previous, currentBasis, cjValues, activeColumns) {
+  function buildExpectedNext(
+    problem,
+    previous,
+    currentBasis,
+    cjValues,
+    activeColumns,
+  ) {
     var Fraction = App.core.Fraction;
     var columns = activeColumns;
     var rowCount = problem.m;
     var columnCount = columns.length;
     var changedRows = [];
     for (var rowIndex = 0; rowIndex < rowCount; rowIndex++) {
-      if (currentBasis[rowIndex] && currentBasis[rowIndex] !== previous.basis[rowIndex]) {
+      if (
+        currentBasis[rowIndex] &&
+        currentBasis[rowIndex] !== previous.basis[rowIndex]
+      ) {
         changedRows.push(rowIndex);
       }
     }
     if (changedRows.length !== 1) {
-      return { error: "Set basis labels so exactly one row changes from the previous tableau." };
+      return {
+        error:
+          "Set basis labels so exactly one row changes from the previous tableau.",
+      };
     }
 
     var leavingRow = changedRows[0];
@@ -78,12 +95,18 @@
       return column.key === enteringKey;
     });
     if (enteringColumn === -1) {
-      return { error: "The new basic variable label is invalid. Use x, s, e or a labels." };
+      return {
+        error:
+          "The new basic variable label is invalid. Use x, s, e or a labels.",
+      };
     }
     for (rowIndex = 0; rowIndex < rowCount; rowIndex++) {
       if (rowIndex !== leavingRow && previous.basis[rowIndex] === enteringKey) {
         return {
-          error: "Basic variable " + enteringKey + " is already basic in another row of the previous tableau.",
+          error:
+            "Basic variable " +
+            enteringKey +
+            " is already basic in another row of the previous tableau.",
         };
       }
     }
@@ -99,7 +122,14 @@
       current: { basis: [], cb: [], a: [], b: [], zj: [], cjz: [], zval: null },
       previous: { ratio: [] },
     };
-    function explanation(title, operation, calculation, result, values, sources) {
+    function explanation(
+      title,
+      operation,
+      calculation,
+      result,
+      values,
+      sources,
+    ) {
       return {
         title: title,
         operation: operation,
@@ -112,8 +142,12 @@
     explanations.current.basis[leavingRow] = explanation(
       "Basis change",
       "The entering variable replaces the leaving basic variable in the pivot row.",
-      previous.basis[leavingRow] + " → " + enteringKey + " (pivot element " +
-        pivot.toString() + ")",
+      previous.basis[leavingRow] +
+        " → " +
+        enteringKey +
+        " (pivot element " +
+        pivot.toString() +
+        ")",
       enteringKey,
       [
         { label: "Leaving variable", value: previous.basis[leavingRow] },
@@ -122,17 +156,26 @@
       ],
       [
         { tableau: "previous", role: "basis", row: leavingRow },
-        { tableau: "previous", role: "a", row: leavingRow, col: enteringColumn },
+        {
+          tableau: "previous",
+          role: "a",
+          row: leavingRow,
+          col: enteringColumn,
+        },
       ],
     );
     for (var column = 0; column < columnCount; column++) {
       pivotRow.push(previous.A[leavingRow][column].div(pivot));
       var oldValue = previous.A[leavingRow][column];
-      explanations.current.a[leavingRow] = explanations.current.a[leavingRow] || [];
+      explanations.current.a[leavingRow] =
+        explanations.current.a[leavingRow] || [];
       explanations.current.a[leavingRow][column] = explanation(
         "Pivot row",
         "Divide the previous pivot-row value by the pivot element.",
-        oldValue.toString() + " ÷ " + pivot.toString() + " = " +
+        oldValue.toString() +
+          " ÷ " +
+          pivot.toString() +
+          " = " +
           pivotRow[column].toString(),
         pivotRow[column].toString(),
         [
@@ -141,7 +184,12 @@
         ],
         [
           { tableau: "previous", role: "a", row: leavingRow, col: column },
-          { tableau: "previous", role: "a", row: leavingRow, col: enteringColumn },
+          {
+            tableau: "previous",
+            role: "a",
+            row: leavingRow,
+            col: enteringColumn,
+          },
         ],
       );
     }
@@ -149,7 +197,10 @@
     explanations.current.b[leavingRow] = explanation(
       "Pivot-row RHS",
       "Divide the previous pivot-row RHS by the pivot element.",
-      previous.b[leavingRow].toString() + " ÷ " + pivot.toString() + " = " +
+      previous.b[leavingRow].toString() +
+        " ÷ " +
+        pivot.toString() +
+        " = " +
         pivotRhs.toString(),
       pivotRhs.toString(),
       [
@@ -158,7 +209,12 @@
       ],
       [
         { tableau: "previous", role: "b", row: leavingRow },
-        { tableau: "previous", role: "a", row: leavingRow, col: enteringColumn },
+        {
+          tableau: "previous",
+          role: "a",
+          row: leavingRow,
+          col: enteringColumn,
+        },
       ],
     );
     var matrix = [];
@@ -172,22 +228,37 @@
         var nextRow = [];
         explanations.current.a[rowIndex] = [];
         for (column = 0; column < columnCount; column++) {
-          nextRow.push(previous.A[rowIndex][column].sub(factor.mul(pivotRow[column])));
+          nextRow.push(
+            previous.A[rowIndex][column].sub(factor.mul(pivotRow[column])),
+          );
           var oldConstraintValue = previous.A[rowIndex][column];
           explanations.current.a[rowIndex][column] = explanation(
             "Constraint row",
             "Subtract the entering-column factor times the corresponding new pivot-row value.",
-            oldConstraintValue.toString() + " − (" + factor.toString() + " × " +
-              pivotRow[column].toString() + ") = " + nextRow[column].toString(),
+            oldConstraintValue.toString() +
+              " − (" +
+              factor.toString() +
+              " × " +
+              pivotRow[column].toString() +
+              ") = " +
+              nextRow[column].toString(),
             nextRow[column].toString(),
             [
               { label: "Previous cell", value: oldConstraintValue.toString() },
               { label: "Entering-column factor", value: factor.toString() },
-              { label: "New pivot-row value", value: pivotRow[column].toString() },
+              {
+                label: "New pivot-row value",
+                value: pivotRow[column].toString(),
+              },
             ],
             [
               { tableau: "previous", role: "a", row: rowIndex, col: column },
-              { tableau: "previous", role: "a", row: rowIndex, col: enteringColumn },
+              {
+                tableau: "previous",
+                role: "a",
+                row: rowIndex,
+                col: enteringColumn,
+              },
               { tableau: "current", role: "a", row: leavingRow, col: column },
             ],
           );
@@ -197,8 +268,13 @@
         explanations.current.b[rowIndex] = explanation(
           "Constraint-row RHS",
           "Subtract the entering-column factor times the new pivot-row RHS.",
-          previous.b[rowIndex].toString() + " − (" + factor.toString() + " × " +
-            pivotRhs.toString() + ") = " + rhsValues[rowIndex].toString(),
+          previous.b[rowIndex].toString() +
+            " − (" +
+            factor.toString() +
+            " × " +
+            pivotRhs.toString() +
+            ") = " +
+            rhsValues[rowIndex].toString(),
           rhsValues[rowIndex].toString(),
           [
             { label: "Previous RHS", value: previous.b[rowIndex].toString() },
@@ -207,7 +283,12 @@
           ],
           [
             { tableau: "previous", role: "b", row: rowIndex },
-            { tableau: "previous", role: "a", row: rowIndex, col: enteringColumn },
+            {
+              tableau: "previous",
+              role: "a",
+              row: rowIndex,
+              col: enteringColumn,
+            },
             { tableau: "current", role: "b", row: leavingRow },
           ],
         );
@@ -216,7 +297,9 @@
 
     var costs = getCjFractions(cjValues);
     var cb = basis.map(function (key) {
-      var index = columns.findIndex(function (item) { return item.key === key; });
+      var index = columns.findIndex(function (item) {
+        return item.key === key;
+      });
       return costs[index] || Fraction.zero();
     });
     for (rowIndex = 0; rowIndex < rowCount; rowIndex++) {
@@ -240,10 +323,18 @@
       var zjSources = [];
       for (rowIndex = 0; rowIndex < rowCount; rowIndex++) {
         sum = sum.add(cb[rowIndex].mul(matrix[rowIndex][column]));
-        zjTerms.push(cb[rowIndex].toString() + " × " + matrix[rowIndex][column].toString());
+        zjTerms.push(
+          cb[rowIndex].toString() + " × " + matrix[rowIndex][column].toString(),
+        );
         zjValues.push(
-          { label: "cB for " + basis[rowIndex], value: cb[rowIndex].toString() },
-          { label: basis[rowIndex] + " row value", value: matrix[rowIndex][column].toString() },
+          {
+            label: "cB for " + basis[rowIndex],
+            value: cb[rowIndex].toString(),
+          },
+          {
+            label: basis[rowIndex] + " row value",
+            value: matrix[rowIndex][column].toString(),
+          },
         );
         zjSources.push(
           { tableau: "current", role: "cb", row: rowIndex },
@@ -266,10 +357,15 @@
     var zvalSources = [];
     for (rowIndex = 0; rowIndex < rowCount; rowIndex++) {
       zval = zval.add(cb[rowIndex].mul(rhsValues[rowIndex]));
-      zvalTerms.push(cb[rowIndex].toString() + " × " + rhsValues[rowIndex].toString());
+      zvalTerms.push(
+        cb[rowIndex].toString() + " × " + rhsValues[rowIndex].toString(),
+      );
       zvalValues.push(
         { label: "cB for " + basis[rowIndex], value: cb[rowIndex].toString() },
-        { label: basis[rowIndex] + " RHS", value: rhsValues[rowIndex].toString() },
+        {
+          label: basis[rowIndex] + " RHS",
+          value: rhsValues[rowIndex].toString(),
+        },
       );
       zvalSources.push(
         { tableau: "current", role: "cb", row: rowIndex },
@@ -291,11 +387,17 @@
       explanations.current.cjz[column] = explanation(
         "Reduced cost (cj − zj)",
         "Subtract zj from the objective coefficient cj.",
-        costs[column].toString() + " − " + zj[column].toString() + " = " +
+        costs[column].toString() +
+          " − " +
+          zj[column].toString() +
+          " = " +
           cjz[column].toString(),
         cjz[column].toString(),
         [
-          { label: "Objective coefficient (cj)", value: costs[column].toString() },
+          {
+            label: "Objective coefficient (cj)",
+            value: costs[column].toString(),
+          },
           { label: "zj", value: zj[column].toString() },
         ],
         [{ tableau: "current", role: "zj", col: column }],
@@ -308,16 +410,27 @@
         explanations.previous.ratio[rowIndex] = explanation(
           "Ratio",
           "Divide this row's RHS by its positive coefficient in the entering column.",
-          previous.b[rowIndex].toString() + " ÷ " + ratioCoefficient.toString() +
-            " = " + ratioValue.toString(),
+          previous.b[rowIndex].toString() +
+            " ÷ " +
+            ratioCoefficient.toString() +
+            " = " +
+            ratioValue.toString(),
           ratioValue.toString(),
           [
             { label: "RHS", value: previous.b[rowIndex].toString() },
-            { label: "Entering-column coefficient", value: ratioCoefficient.toString() },
+            {
+              label: "Entering-column coefficient",
+              value: ratioCoefficient.toString(),
+            },
           ],
           [
             { tableau: "current", role: "b", row: rowIndex },
-            { tableau: "current", role: "a", row: rowIndex, col: enteringColumn },
+            {
+              tableau: "current",
+              role: "a",
+              row: rowIndex,
+              col: enteringColumn,
+            },
           ],
         );
       } else {
@@ -325,7 +438,8 @@
           "Ratio",
           "A ratio is considered only when the entering-column coefficient is positive.",
           "No eligible ratio (entering-column coefficient " +
-            (ratioCoefficient ? ratioCoefficient.toString() : "0") + ")",
+            (ratioCoefficient ? ratioCoefficient.toString() : "0") +
+            ")",
           "—",
           [
             { label: "RHS", value: previous.b[rowIndex].toString() },
@@ -336,7 +450,12 @@
           ],
           [
             { tableau: "current", role: "b", row: rowIndex },
-            { tableau: "current", role: "a", row: rowIndex, col: enteringColumn },
+            {
+              tableau: "current",
+              role: "a",
+              row: rowIndex,
+              col: enteringColumn,
+            },
           ],
         );
       }
@@ -347,8 +466,13 @@
     if (pivot.lt(Fraction.zero())) {
       softNotes.push("Soft note: negative pivot, b will go negative.");
     }
-    if (standard.enteringSet.length && standard.enteringSet.indexOf(enteringColumn) === -1) {
-      softNotes.push("Soft note: entering variable is not from the largest c_j - z_j set (ties are valid).");
+    if (
+      standard.enteringSet.length &&
+      standard.enteringSet.indexOf(enteringColumn) === -1
+    ) {
+      softNotes.push(
+        "Soft note: entering variable is not from the largest c_j - z_j set (ties are valid).",
+      );
     }
     var minRatio = null;
     var leavingRows = [];
@@ -364,7 +488,9 @@
       }
     }
     if (leavingRows.indexOf(leavingRow) === -1) {
-      softNotes.push("Soft note: leaving row is not from the minimum ratio set for the chosen entering variable (ties are valid).");
+      softNotes.push(
+        "Soft note: leaving row is not from the minimum ratio set for the chosen entering variable (ties are valid).",
+      );
     }
     return {
       phase: previous.phase,
@@ -386,6 +512,10 @@
   function tableauOptimal(_problem, tableau) {
     return (
       tableau.cols.length === tableau.cjz.length &&
+      tableau.b.length > 0 &&
+      tableau.b.every(function (value) {
+        return value && (value.isPos() || value.isZero());
+      }) &&
       tableau.cjz.every(function (value) {
         return value && !value.isPos();
       })

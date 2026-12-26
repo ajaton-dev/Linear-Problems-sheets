@@ -9,6 +9,7 @@ Planned bug fixes, documentation updates, and features for **LinearProgrammingSh
 
 ## 📖 Documentation & UX (`doc`)
 - [x] **Pivot Hint Disclaimer:** Add a clear warning/tooltip informing users that the "Pivot hint" highlights the standard textbook pivot rule and does not necessarily reflect their personal pivot path.
+- [ ] **"Add Tableau" button UX change :** Change position of Add Tableau button at the end of the page so the user won't have to scroll up each time they want a new tableau.
 
 ## ♻️ Refactoring (`refactor`)
 - [x] **[DONE] Refactor `script.js`:** Split the single `script.js` into ES modules without any behavior changes. This is necessary for future scalability and readability (<ins>**MANDATORY CHANGE**</ins>).
