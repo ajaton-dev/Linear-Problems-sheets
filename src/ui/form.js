@@ -1,25 +1,31 @@
 (function () {
   "use strict";
-  var App = window.App = window.App || {};
+  var App = (window.App = window.App || {});
   App.ui = App.ui || {};
 
   function readForm() {
     var result = { z: [], cons: [] };
-    App.ui.dom.$("form").querySelectorAll(".r").forEach(function (row, index) {
-      var values = [].map.call(row.querySelectorAll("input"), function (input) {
-        return input.value.trim();
+    App.ui.dom
+      .$("form")
+      .querySelectorAll(".r")
+      .forEach(function (row, index) {
+        var values = [].map.call(
+          row.querySelectorAll("input"),
+          function (input) {
+            return input.value.trim();
+          },
+        );
+        if (index === 0) {
+          result.z = values;
+        } else {
+          var relation = row.querySelector("select");
+          result.cons.push({
+            a: values.slice(0, -1),
+            b: values[values.length - 1],
+            rel: relation ? relation.value : "<=",
+          });
+        }
       });
-      if (index === 0) {
-        result.z = values;
-      } else {
-        var relation = row.querySelector("select");
-        result.cons.push({
-          a: values.slice(0, -1),
-          b: values[values.length - 1],
-          rel: relation ? relation.value : "<=",
-        });
-      }
-    });
     return result;
   }
 
@@ -37,9 +43,10 @@
       var term =
         (magnitude === "1" ? "" : App.ui.dom.esc(magnitude)) +
         App.ui.dom.sb("x", index + 1);
-      output = output === ""
-        ? (negative ? "-" : "") + term
-        : output + (negative ? " - " : " + ") + term;
+      output =
+        output === ""
+          ? (negative ? "-" : "") + term
+          : output + (negative ? " - " : " + ") + term;
     });
     return output || "0";
   }
@@ -52,11 +59,12 @@
     }
     var lines = formData.cons.map(function (constraint) {
       var normalized = App.core.problem.normalizeConstraint(constraint);
-      var relation = normalized.rel === "<="
-        ? "&le;"
-        : normalized.rel === ">="
-          ? "&ge;"
-          : "=";
+      var relation =
+        normalized.rel === "<="
+          ? "&le;"
+          : normalized.rel === ">="
+            ? "&ge;"
+            : "=";
       return (
         "<div>" +
         expression(normalized.a) +
@@ -64,7 +72,7 @@
         relation +
         " " +
         App.ui.dom.esc(normalized.b) +
-        (normalized.normalized ? ' <small>(normalized)</small>' : "") +
+        (normalized.normalized ? " <small>(normalized)</small>" : "") +
         "</div>"
       );
     });
@@ -81,8 +89,14 @@
 
   function renderForm() {
     var current = readForm();
-    var variableCount = Math.max(1, Math.min(8, +App.ui.dom.$("nv").value || 1));
-    var constraintCount = Math.max(1, Math.min(8, +App.ui.dom.$("mc").value || 1));
+    var variableCount = Math.max(
+      1,
+      Math.min(8, +App.ui.dom.$("nv").value || 1),
+    );
+    var constraintCount = Math.max(
+      1,
+      Math.min(8, +App.ui.dom.$("mc").value || 1),
+    );
     var html = '<div class="row r"><b>Max z =</b>';
     for (var column = 0; column < variableCount; column++) {
       html +=
@@ -132,7 +146,7 @@
       App.ui.dom.getTableSections().length > 0
     ) {
       App.ui.dom.$("msg").textContent =
-        "Problem form changed — existing tableaux belong to the previous problem. Click Generate to build tableaux for the updated problem.";
+        "You changed the problem. Click Generate to update the tableaux.";
     }
   }
 
@@ -167,7 +181,10 @@
     App.ui.dom.$("startPhase2").hidden = true;
     App.ui.tableauRender.addTable(true, model, initial);
     App.ui.dom.$("bar").hidden = false;
-    if (model.phase === "1" && App.core.simplex.tableauOptimal(problem, initial)) {
+    if (
+      model.phase === "1" &&
+      App.core.simplex.tableauOptimal(problem, initial)
+    ) {
       var sections = App.ui.dom.getTableSections();
       App.ui.check.analyze(sections[sections.length - 1], true);
     }
