@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var App = window.App = window.App || {};
+  var App = (window.App = window.App || {});
   App.ui = App.ui || {};
 
   function markResults(section, results, previousSection) {
@@ -25,6 +25,37 @@
     });
   }
 
+  function setIssue(section, issue) {
+    App.ui.dom.$("msg").textContent = issue;
+    App.ui.dom.$("resultBox").hidden = true;
+    var note = section && section.querySelector("[data-note]");
+    if (note) note.textContent = issue;
+  }
+
+  function replay(problem) {
+    return App.core.phases.rebuildTableauChain(
+      problem,
+      App.ui.tableauParse.getTableauChain(problem),
+    );
+  }
+
+  function findEarlierWrong(problem, sections, tableaux, index) {
+    for (var tableIndex = 0; tableIndex < index; tableIndex++) {
+      var parsed = App.ui.tableauParse.parseTableau(
+        problem,
+        sections[tableIndex],
+        false,
+      );
+      var comparison = App.core.analysis.compareAndMark(
+        parsed,
+        tableaux[tableIndex],
+        null,
+      );
+      if (comparison.wrong) return tableIndex + 1;
+    }
+    return null;
+  }
+
   function analyze(section, forced) {
     var problem = App.state.problem;
     if (!problem) {
@@ -34,15 +65,36 @@
     var sections = App.ui.dom.getTableSections();
     section = section || sections[sections.length - 1];
     if (!section) return;
+    var index = sections.indexOf(section);
+    var chain = replay(problem);
+    if (chain.error) {
+      sections.forEach(App.ui.tableauRender.clearMarks);
+      setIssue(section, chain.error);
+      return;
+    }
     var tableau = App.ui.tableauParse.parseTableau(problem, section, true);
     if (!tableau) {
       var issue = "Fill this tableau with valid numbers before analysis.";
       App.ui.dom.$("msg").textContent = issue;
       var note = section.querySelector("[data-note]");
-      if (note) note.textContent = issue;
+      if (note && note.textContent.indexOf("Checked ") !== 0) {
+        note.textContent = issue;
+      }
+      App.ui.dom.$("resultBox").hidden = true;
       return;
     }
-    var data = App.core.analysis.analyze(problem, tableau, forced);
+    var expected = chain.tableaux[index];
+    var comparison = App.core.analysis.compareAndMark(tableau, expected, null);
+    if (comparison.wrong) {
+      setIssue(
+        section,
+        "Tableau " +
+          (index + 1) +
+          " differs from the tableau rebuilt from the original LP. Run Check before analysis.",
+      );
+      return;
+    }
+    var data = App.core.analysis.analyze(problem, expected, forced);
     if (!data) return;
     App.ui.resultPanel.render(data, section);
     App.ui.tableauRender.updatePhaseControls();
@@ -70,43 +122,43 @@
     var sections = App.ui.dom.getTableSections();
     var index = sections.indexOf(section);
     if (index <= 0) return;
-    var previousSection = sections[index - 1];
-    var previous = App.ui.tableauParse.parseTableau(problem, previousSection, true);
-    if (!previous) {
-      section.querySelector("[data-note]").textContent =
-        "Previous tableau must be fully and validly filled first.";
-      return;
-    }
-    var currentModel = App.ui.tableauParse.getTableModel(section, problem);
-    if (
-      previous.phase !== currentModel.phase ||
-      previous.cols.length !== currentModel.cols.length ||
-      previous.cols.some(function (column, columnIndex) {
-        return (
-          column.key !== currentModel.cols[columnIndex].key ||
-          column.type !== currentModel.cols[columnIndex].type
-        );
-      })
-    ) {
-      section.querySelector("[data-note]").textContent =
-        "The current and previous tableaux must use the same phase and columns.";
+    var chain = replay(problem);
+    if (chain.error) {
+      sections.forEach(App.ui.tableauRender.clearMarks);
+      setIssue(section, chain.error);
       return;
     }
     var current = App.ui.tableauParse.parseTableau(problem, section, false);
-    var expected = App.core.simplex.buildExpectedNext(
+    var expected = chain.tableaux[index];
+    var earlierWrong = findEarlierWrong(
       problem,
-      previous,
-      current.basis,
-      previous.cj,
-      previous.cols,
+      sections,
+      chain.tableaux,
+      index,
     );
-    if (expected.error) {
-      section.querySelector("[data-note]").textContent = expected.error;
-      return;
-    }
+    var previousSection = sections[index - 1];
+    var previous = App.ui.tableauParse.parseTableau(
+      problem,
+      previousSection,
+      false,
+    );
+    previous.A = chain.tableaux[index - 1].A;
+    previous.b = chain.tableaux[index - 1].b;
     if (action === "reveal") {
-      App.ui.tableauExplanation.attach(section, previousSection, expected.explanations);
+      if (expected.explanations) {
+        App.ui.tableauExplanation.attach(
+          section,
+          previousSection,
+          expected.explanations,
+        );
+      }
       App.ui.tableauRender.fillTableau(section, expected);
+      if (earlierWrong) {
+        section.querySelector("[data-note]").textContent +=
+          " Tableau " +
+          earlierWrong +
+          " has incorrect filled values; run Check there.";
+      }
       return;
     }
     var comparison = App.core.analysis.compareAndMark(
@@ -116,11 +168,24 @@
     );
     markResults(section, comparison, previousSection);
     var note =
-      "Checked " + comparison.checked + " filled cells; wrong: " +
-      comparison.wrong + ".";
+      "Checked " +
+      comparison.checked +
+      " filled cells; wrong: " +
+      comparison.wrong +
+      ".";
     if (expected.soft) note += " " + expected.soft;
+    if (earlierWrong) {
+      note +=
+        " Tableau " +
+        earlierWrong +
+        " has incorrect filled values; run Check there.";
+    }
     section.querySelector("[data-note]").textContent = note;
-    if (comparison.wrong === 0) analyze(section, false);
+    if (
+      comparison.wrong === 0 &&
+      App.ui.tableauParse.parseTableau(problem, section, true)
+    )
+      analyze(section, false);
     App.ui.tableauRender.updateHints();
     App.ui.tableauRender.updatePhaseControls();
     App.hooks.save && App.hooks.save();

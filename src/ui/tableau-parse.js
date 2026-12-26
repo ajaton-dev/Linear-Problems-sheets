@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var App = window.App = window.App || {};
+  var App = (window.App = window.App || {});
   App.ui = App.ui || {};
 
   function normBasisLabel(value) {
@@ -57,9 +57,13 @@
       var basisValue = basisInput ? basisInput.value : "";
       basis.push(normBasisLabel(basisValue));
       inputs.basis.push(basisValue);
-      var cbInput = parseCell(App.ui.dom.getInput(section, "cb", rowIndex).value);
+      var cbInput = parseCell(
+        App.ui.dom.getInput(section, "cb", rowIndex).value,
+      );
       var bInput = parseCell(App.ui.dom.getInput(section, "b", rowIndex).value);
-      var ratioInput = parseCell(App.ui.dom.getInput(section, "ratio", rowIndex).value);
+      var ratioInput = parseCell(
+        App.ui.dom.getInput(section, "ratio", rowIndex).value,
+      );
       if (strict && (!cbInput.frac || !bInput.frac)) return null;
       cb.push(cbInput.frac);
       b.push(bInput.frac);
@@ -113,10 +117,24 @@
     };
   }
 
+  function getTableauChain(problem) {
+    return App.ui.dom.getTableSections().map(function (section) {
+      var model = getTableModel(section, problem);
+      var tableau = parseTableau(problem, section, false);
+      return {
+        phase: model.phase,
+        cols: model.cols,
+        cj: model.cj,
+        basis: tableau ? tableau.basis : [],
+      };
+    });
+  }
+
   App.ui.tableauParse = {
     normBasisLabel: normBasisLabel,
     parseCell: parseCell,
     getTableModel: getTableModel,
     parseTableau: parseTableau,
+    getTableauChain: getTableauChain,
   };
 })();

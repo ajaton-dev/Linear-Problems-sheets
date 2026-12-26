@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var App = window.App = window.App || {};
+  var App = (window.App = window.App || {});
   App.ui = App.ui || {};
 
   function render(data, section) {
@@ -8,10 +8,14 @@
     var lines = [
       "<h2>Analysis</h2>",
       '<div><span class="pill">' + data.status + "</span></div>",
-      "<div><b>Solution:</b> " +
-        data.solution.map(function (value, index) {
-          return "x" + (index + 1) + " = " + value;
-        }).join(", ") +
+      "<div><b>" +
+        (data.infeasibleBasis ? "Basic values:" : "Solution:") +
+        "</b> " +
+        data.solution
+          .map(function (value, index) {
+            return "x" + (index + 1) + " = " + value;
+          })
+          .join(", ") +
         "</div>",
       "<div><b>" + data.objectiveLabel + "</b> = " + data.objective + "</div>",
     ];
@@ -29,16 +33,20 @@
         [
           data.infeasible
             ? "INFEASIBLE"
-            : data.unbounded
-              ? "Unbounded"
-              : "Bounded at this tableau",
+            : data.infeasibleBasis
+              ? "Infeasible basis (wrong leaving row)"
+              : data.unbounded
+                ? "Unbounded"
+                : "Bounded at this tableau",
           data.multipleOptima ? "Multiple optima" : "No multiple-optima flag",
           data.degenerate ? "Degenerate" : "Non-degenerate",
         ].join(" | ") +
         "</div>",
     );
     if (data.ratioTie) {
-      lines.push('<div class="note">Ratio tie detected in the standard pivot rule.</div>');
+      lines.push(
+        '<div class="note">Ratio tie detected in the standard pivot rule.</div>',
+      );
     }
     App.ui.dom.$("resultBox").innerHTML = lines.join("");
     App.ui.dom.$("resultBox").hidden = false;
@@ -48,17 +56,23 @@
         note.textContent =
           "Analysis: " +
           data.status +
-          ". Solution: " +
-          data.solution.map(function (value, index) {
-            return "x" + (index + 1) + " = " + value;
-          }).join(", ") +
+          (data.infeasibleBasis ? ". Basic values: " : ". Solution: ") +
+          data.solution
+            .map(function (value, index) {
+              return "x" + (index + 1) + " = " + value;
+            })
+            .join(", ") +
           "; " +
           data.objectiveLabel +
           " = " +
           data.objective +
           ". Flags: " +
           [
-            data.unbounded ? "Unbounded" : "Bounded at this tableau",
+            data.infeasibleBasis
+              ? "Infeasible basis (wrong leaving row)"
+              : data.unbounded
+                ? "Unbounded"
+                : "Bounded at this tableau",
             data.multipleOptima ? "Multiple optima" : "No multiple-optima flag",
             data.degenerate ? "Degenerate" : "Non-degenerate",
           ].join(" | ") +

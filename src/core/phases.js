@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var App = window.App = window.App || {};
+  var App = (window.App = window.App || {});
   App.core = App.core || {};
 
   function phaseOneModel(problem) {
@@ -25,10 +25,16 @@
         var index = parseInt(column.key.slice(1), 10) - 1;
         if (column.type === "x") return Fraction.parse(row[index]);
         if (column.type === "s") {
-          return new Fraction(column.key === "s" + (rowIndex + 1) ? 1n : 0n, 1n);
+          return new Fraction(
+            column.key === "s" + (rowIndex + 1) ? 1n : 0n,
+            1n,
+          );
         }
         if (column.type === "e") {
-          return new Fraction(column.key === "e" + (rowIndex + 1) ? -1n : 0n, 1n);
+          return new Fraction(
+            column.key === "e" + (rowIndex + 1) ? -1n : 0n,
+            1n,
+          );
         }
         return new Fraction(column.key === "a" + (rowIndex + 1) ? 1n : 0n, 1n);
       });
@@ -68,7 +74,11 @@
 
   function buildPhase2(problem, tableau) {
     var Fraction = App.core.Fraction;
-    if (!tableau || tableau.phase !== "1" || !App.core.simplex.tableauOptimal(problem, tableau)) {
+    if (
+      !tableau ||
+      tableau.phase !== "1" ||
+      !App.core.simplex.tableauOptimal(problem, tableau)
+    ) {
       return { error: "Complete an optimal Phase 1 tableau first." };
     }
     if (!tableau.zval || !tableau.zval.isZero()) {
@@ -135,16 +145,153 @@
       seed: {
         basis: initial.basis.slice(),
         A: initial.A.map(function (row) {
-          return row.map(function (value) { return value.toString(); });
+          return row.map(function (value) {
+            return value.toString();
+          });
         }),
-        b: initial.b.map(function (value) { return value.toString(); }),
+        b: initial.b.map(function (value) {
+          return value.toString();
+        }),
       },
     };
+  }
+
+  function rebuildTableauChain(problem, entries) {
+    if (!problem || !entries || !entries.length) {
+      return {
+        error: "No tableaux are available to rebuild from the original LP.",
+      };
+    }
+    var hasArtificials = problem.cols.some(function (column) {
+      return column.type === "a";
+    });
+    var initialModel = hasArtificials
+      ? phaseOneModel(problem)
+      : { phase: "single", cols: problem.cols, cj: problem.cj };
+    var trueTables = [buildInitialTableau(problem, initialModel)];
+
+    function sameModel(entry, expected) {
+      return (
+        entry.phase === expected.phase &&
+        Array.isArray(entry.cols) &&
+        entry.cols.length === expected.cols.length &&
+        entry.cols.every(function (column, index) {
+          return (
+            column.key === expected.cols[index].key &&
+            column.type === expected.cols[index].type
+          );
+        }) &&
+        Array.isArray(entry.cj) &&
+        entry.cj.length === expected.cj.length &&
+        entry.cj.every(function (value, index) {
+          var actual = App.core.Fraction.parse(value);
+          var target = App.core.Fraction.parse(expected.cj[index]);
+          return actual && target && actual.eq(target);
+        })
+      );
+    }
+
+    if (
+      !Array.isArray(entries[0].basis) ||
+      entries[0].basis.length !== problem.m ||
+      entries[0].basis.some(function (label, row) {
+        return !label || label !== trueTables[0].basis[row];
+      }) ||
+      !sameModel(entries[0], initialModel)
+    ) {
+      return {
+        error:
+          "Tableau 1 has missing or invalid initial basis labels or columns.",
+      };
+    }
+
+    for (var index = 1; index < entries.length; index++) {
+      var entry = entries[index];
+      var previous = trueTables[index - 1];
+      var expected;
+      if (entry.phase === previous.phase) {
+        if (
+          !sameModel(entry, {
+            phase: previous.phase,
+            cols: previous.cols,
+            cj: previous.cj,
+          })
+        ) {
+          return {
+            error: "Tableau " + (index + 1) + " has invalid phase or columns.",
+          };
+        }
+        if (
+          !Array.isArray(entry.basis) ||
+          entry.basis.length !== problem.m ||
+          entry.basis.some(function (label) {
+            return !label;
+          })
+        ) {
+          return {
+            error:
+              "Tableau " +
+              (index + 1) +
+              " has missing or invalid basis labels.",
+          };
+        }
+        expected = App.core.simplex.buildExpectedNext(
+          problem,
+          previous,
+          entry.basis,
+          previous.cj,
+          previous.cols,
+        );
+        if (expected.error) {
+          return {
+            error:
+              "Tableau " +
+              (index + 1) +
+              " cannot be replayed: " +
+              expected.error,
+          };
+        }
+      } else if (previous.phase === "1" && entry.phase === "2") {
+        var phaseTwo = buildPhase2(problem, previous);
+        if (phaseTwo.error) {
+          return {
+            error:
+              "Tableau " +
+              (index + 1) +
+              " cannot start Phase 2: " +
+              phaseTwo.error,
+          };
+        }
+        expected = phaseTwo.initial;
+        if (
+          !sameModel(entry, phaseTwo.model) ||
+          !Array.isArray(entry.basis) ||
+          entry.basis.length !== expected.basis.length ||
+          entry.basis.some(function (label, row) {
+            return label !== expected.basis[row];
+          })
+        ) {
+          return {
+            error:
+              "Tableau " +
+              (index + 1) +
+              " has invalid Phase 2 basis labels or columns.",
+          };
+        }
+      } else {
+        return {
+          error: "Tableau " + (index + 1) + " has an invalid phase transition.",
+        };
+      }
+      trueTables.push(expected);
+    }
+    return { tableaux: trueTables };
   }
 
   App.core.phases = {
     phaseOneModel: phaseOneModel,
     buildInitialTableau: buildInitialTableau,
     buildPhase2: buildPhase2,
+    rebuildTableauChain: rebuildTableauChain,
   };
 })();
