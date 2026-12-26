@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var App = window.App = window.App || {};
+  var App = (window.App = window.App || {});
 
   function serializeTables() {
     return App.ui.dom.getTableSections().map(function (section) {
@@ -13,30 +13,35 @@
         prefillSeed: seed ? JSON.parse(seed) : null,
         prefilled: section.getAttribute("data-prefilled") === "true",
         explanations: section._calculationExplanations || null,
-        cells: [].map.call(
-          section.querySelectorAll("input[data-role]"),
-          function (input) {
+        cells: [].map
+          .call(section.querySelectorAll("input[data-role]"), function (input) {
             return {
               role: input.getAttribute("data-role"),
               row: input.getAttribute("data-row"),
               col: input.getAttribute("data-col"),
               value: input.value,
             };
-          },
-        ).filter(function (cell) {
-          return cell.role;
-        }),
+          })
+          .filter(function (cell) {
+            return cell.role;
+          }),
       };
     });
   }
 
   function rebuildProblemFromSaved(problem, fallbackStyle) {
-    if (!problem || typeof problem.n !== "number" || typeof problem.m !== "number") {
+    if (
+      !problem ||
+      typeof problem.n !== "number" ||
+      typeof problem.m !== "number"
+    ) {
       return false;
     }
     var variableCount = problem.n;
     var constraintCount = problem.m;
-    var rawCosts = Array.isArray(problem.cj) ? problem.cj.slice(0, variableCount) : [];
+    var rawCosts = Array.isArray(problem.cj)
+      ? problem.cj.slice(0, variableCount)
+      : [];
     while (rawCosts.length < variableCount) rawCosts.push("0");
     var variableCosts = App.core.problem.parseObjective(rawCosts);
     if (!variableCosts) return false;
@@ -44,9 +49,11 @@
       ? problem.relations.slice(0, constraintCount)
       : new Array(constraintCount).fill("<=");
     while (relations.length < constraintCount) relations.push("<=");
-    if (relations.some(function (relation) {
-      return ["<=", ">=", "="].indexOf(relation) === -1;
-    })) {
+    if (
+      relations.some(function (relation) {
+        return ["<=", ">=", "="].indexOf(relation) === -1;
+      })
+    ) {
       return false;
     }
     var coefficients = [];
@@ -73,9 +80,11 @@
       n: variableCount,
       m: constraintCount,
       cols: columns,
-      cj: App.core.problem.costsForColumns(variableCosts, columns).map(function (value) {
-        return value.toString();
-      }),
+      cj: App.core.problem
+        .costsForColumns(variableCosts, columns)
+        .map(function (value) {
+          return value.toString();
+        }),
       relations: relations,
       A: coefficients,
       b: rhs,
@@ -99,7 +108,9 @@
             m: problem.m,
             cj: problem.cj.slice(),
             relations: problem.relations.slice(),
-            A: problem.A.map(function (row) { return row.slice(); }),
+            A: problem.A.map(function (row) {
+              return row.slice();
+            }),
             b: problem.b.slice(),
             st: problem.st,
           }
@@ -116,7 +127,8 @@
     App.state.restoring = true;
     try {
       App.ui.dom.$("autosave").checked = !!saved.autosave;
-      App.ui.dom.$("cellExplanations").checked = saved.cellExplanations !== false;
+      App.ui.dom.$("cellExplanations").checked =
+        saved.cellExplanations !== false;
       App.ui.tableauExplanation.setEnabled(
         App.ui.dom.$("cellExplanations").checked,
       );
@@ -129,8 +141,8 @@
           input.value = (saved.form.z && saved.form.z[index]) || "";
         });
         for (var rowIndex = 1; rowIndex < rows.length; rowIndex++) {
-          var constraint =
-            (saved.form.cons && saved.form.cons[rowIndex - 1]) || { a: [], b: "" };
+          var constraint = (saved.form.cons &&
+            saved.form.cons[rowIndex - 1]) || { a: [], b: "" };
           var inputs = rows[rowIndex].querySelectorAll("input");
           for (var column = 0; column < inputs.length - 1; column++) {
             inputs[column].value = constraint.a[column] || "";
@@ -198,7 +210,10 @@
           App.ui.tableauRender.addTable(
             true,
             initialModel,
-            App.core.phases.buildInitialTableau(App.state.problem, initialModel),
+            App.core.phases.buildInitialTableau(
+              App.state.problem,
+              initialModel,
+            ),
           );
         }
         App.ui.dom.getTableSections().forEach(function (section, index) {
@@ -206,7 +221,12 @@
             ? tables[index]
             : (tables[index] && tables[index].cells) || [];
           cells.forEach(function (cell) {
-            var input = App.ui.dom.getInput(section, cell.role, cell.row, cell.col);
+            var input = App.ui.dom.getInput(
+              section,
+              cell.role,
+              cell.row,
+              cell.col,
+            );
             if (input) input.value = cell.value || "";
           });
         });
@@ -227,9 +247,23 @@
     var sections = App.ui.dom.getTableSections();
     var section = sections[sections.length - 1];
     if (!section) return;
-    var tableau = App.ui.tableauParse.parseTableau(problem, section, true);
-    if (!tableau || tableau.phase !== "1" || !App.core.simplex.tableauOptimal(problem, tableau)) {
-      App.ui.dom.$("msg").textContent = "Complete an optimal Phase 1 tableau first.";
+    var chain = App.core.phases.rebuildTableauChain(
+      problem,
+      App.ui.tableauParse.getTableauChain(problem),
+    );
+    if (chain.error) {
+      App.ui.dom.$("msg").textContent = chain.error;
+      App.ui.dom.$("resultBox").hidden = true;
+      return;
+    }
+    var tableau = chain.tableaux[chain.tableaux.length - 1];
+    if (
+      !tableau ||
+      tableau.phase !== "1" ||
+      !App.core.simplex.tableauOptimal(problem, tableau)
+    ) {
+      App.ui.dom.$("msg").textContent =
+        "Complete an optimal Phase 1 tableau first.";
       return;
     }
     if (!tableau.zval || !tableau.zval.isZero()) {

@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var App = window.App = window.App || {};
+  var App = (window.App = window.App || {});
   App.core = App.core || {};
 
   function analyze(problem, tableau, forced) {
@@ -9,9 +9,13 @@
     var columns = tableau.cols;
     var nonBasic = [];
     for (var index = 0; index < columns.length; index++) {
-      if (tableau.basis.indexOf(columns[index].key) === -1) nonBasic.push(index);
+      if (tableau.basis.indexOf(columns[index].key) === -1)
+        nonBasic.push(index);
     }
     var optimal = App.core.simplex.tableauOptimal(problem, tableau);
+    var infeasibleBasis = tableau.b.some(function (value) {
+      return value && value.lt(Fraction.zero());
+    });
     var unbounded = false;
     nonBasic.forEach(function (column) {
       if (!tableau.cjz[column] || !tableau.cjz[column].isPos()) return;
@@ -33,11 +37,15 @@
       });
     }
     var phaseOne = tableau.phase === "1";
-    var infeasible = phaseOne && optimal && tableau.zval && !tableau.zval.isZero();
-    var phaseOneFeasible = phaseOne && optimal && tableau.zval && tableau.zval.isZero();
+    var infeasible =
+      phaseOne && optimal && tableau.zval && !tableau.zval.isZero();
+    var phaseOneFeasible =
+      phaseOne && optimal && tableau.zval && tableau.zval.isZero();
     var artificialBasic = phaseOneFeasible
       ? tableau.basis.filter(function (key) {
-          var column = columns.find(function (item) { return item.key === key; });
+          var column = columns.find(function (item) {
+            return item.key === key;
+          });
           return column && column.type === "a";
         })
       : [];
@@ -46,7 +54,7 @@
     });
     var choice = App.core.simplex.computeStandardChoice(problem, tableau);
     degenerate = degenerate || choice.ratioTie;
-    if (!forced && !optimal && !unbounded) return null;
+    if (!forced && !optimal && !unbounded && !infeasibleBasis) return null;
 
     var solution = new Array(problem.n).fill(Fraction.zero());
     for (var rowIndex = 0; rowIndex < problem.m; rowIndex++) {
@@ -72,17 +80,20 @@
       }
     }
     return {
-      status: infeasible
-        ? "INFEASIBLE"
-        : unbounded
-          ? "Unbounded"
-          : phaseOneFeasible
-            ? "Phase 1 feasible (w = 0)"
-            : optimal
-              ? "Optimal tableau"
-              : "Not yet optimal",
+      status: infeasibleBasis
+        ? "Infeasible basis (wrong leaving row)"
+        : infeasible
+          ? "INFEASIBLE"
+          : unbounded
+            ? "Unbounded"
+            : phaseOneFeasible
+              ? "Phase 1 feasible (w = 0)"
+              : optimal
+                ? "Optimal tableau"
+                : "Not yet optimal",
       phaseOne: phaseOne,
       infeasible: !!infeasible,
+      infeasibleBasis: infeasibleBasis,
       unbounded: unbounded,
       optimal: optimal,
       phaseOneFeasible: !!phaseOneFeasible,
@@ -90,7 +101,9 @@
       multipleOptima: multipleOptima,
       degenerate: degenerate,
       ratioTie: choice.ratioTie,
-      solution: solution.map(function (value) { return value.toString(); }),
+      solution: solution.map(function (value) {
+        return value.toString();
+      }),
       objective: objective.toString(),
       objectiveLabel: phaseOne ? "w" : "z",
     };
@@ -126,21 +139,61 @@
       checked++;
       var ok = normalizeBasisLabel(actual) === target;
       if (!ok) wrong++;
-      cells.push({ role: "basis", row: row, col: null, ok: ok, expected: target });
+      cells.push({
+        role: "basis",
+        row: row,
+        col: null,
+        ok: ok,
+        expected: target,
+      });
     }
 
     for (var rowIndex = 0; rowIndex < expected.basis.length; rowIndex++) {
-      compareText(rowIndex, current.inputs.basis[rowIndex], expected.basis[rowIndex]);
-      compare("cb", rowIndex, null, current.inputs.cb[rowIndex], expected.cb[rowIndex]);
-      compare("b", rowIndex, null, current.inputs.b[rowIndex], expected.b[rowIndex]);
+      compareText(
+        rowIndex,
+        current.inputs.basis[rowIndex],
+        expected.basis[rowIndex],
+      );
+      compare(
+        "cb",
+        rowIndex,
+        null,
+        current.inputs.cb[rowIndex],
+        expected.cb[rowIndex],
+      );
+      compare(
+        "b",
+        rowIndex,
+        null,
+        current.inputs.b[rowIndex],
+        expected.b[rowIndex],
+      );
       for (var colIndex = 0; colIndex < expected.cols.length; colIndex++) {
-        compare("a", rowIndex, colIndex, current.inputs.A[rowIndex][colIndex], expected.A[rowIndex][colIndex]);
+        compare(
+          "a",
+          rowIndex,
+          colIndex,
+          current.inputs.A[rowIndex][colIndex],
+          expected.A[rowIndex][colIndex],
+        );
       }
     }
     compare("zval", null, null, current.inputs.zval, expected.zval);
     for (colIndex = 0; colIndex < expected.cols.length; colIndex++) {
-      compare("zj", null, colIndex, current.inputs.zj[colIndex], expected.zj[colIndex]);
-      compare("cjz", null, colIndex, current.inputs.cjz[colIndex], expected.cjz[colIndex]);
+      compare(
+        "zj",
+        null,
+        colIndex,
+        current.inputs.zj[colIndex],
+        expected.zj[colIndex],
+      );
+      compare(
+        "cjz",
+        null,
+        colIndex,
+        current.inputs.cjz[colIndex],
+        expected.cjz[colIndex],
+      );
     }
 
     if (previous && expected.enterCol != null) {
@@ -150,10 +203,13 @@
         checked++;
         var pivotColumn = previous.A[rowIndex][expected.enterCol];
         var rhs = previous.b[rowIndex];
-        var expectedRatio = pivotColumn && pivotColumn.isPos() && rhs
-          ? rhs.div(pivotColumn)
-          : null;
-        var marker = String(actualRatio.raw || "").trim().toLowerCase();
+        var expectedRatio =
+          pivotColumn && pivotColumn.isPos() && rhs
+            ? rhs.div(pivotColumn)
+            : null;
+        var marker = String(actualRatio.raw || "")
+          .trim()
+          .toLowerCase();
         var ratioOk = expectedRatio
           ? !!actualRatio.frac && actualRatio.frac.eq(expectedRatio)
           : ["-", "—", "∞", "inf", "n/a"].indexOf(marker) !== -1;

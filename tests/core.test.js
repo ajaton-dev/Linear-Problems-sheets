@@ -3,7 +3,11 @@
 const strictAssert = require("node:assert/strict");
 const assert = Object.create(strictAssert);
 assert.deepEqual = (actual, expected, message) =>
-  strictAssert.deepStrictEqual(JSON.parse(JSON.stringify(actual)), expected, message);
+  strictAssert.deepStrictEqual(
+    JSON.parse(JSON.stringify(actual)),
+    expected,
+    message,
+  );
 const test = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -22,33 +26,38 @@ for (const filename of [
   });
 }
 vm.runInContext(
-  fs.readFileSync(path.join(__dirname, "..", "src", "data", "presets.js"), "utf8"),
+  fs.readFileSync(
+    path.join(__dirname, "..", "src", "data", "presets.js"),
+    "utf8",
+  ),
   context,
   { filename: "src/data/presets.js" },
 );
 const app = context.window.App;
 const Fraction = app.core.Fraction;
 const PRESETS = app.presets.all;
-const {
-  buildColumns,
-  costsForColumns,
-  normBasisLabel,
-  normalizeConstraint,
-} = app.core.problem;
-const {
-  buildExpectedNext,
-  computeStandardChoice,
-  tableauOptimal,
-} = app.core.simplex;
-const { buildInitialTableau, phaseOneModel } = app.core.phases;
+const { buildColumns, costsForColumns, normBasisLabel, normalizeConstraint } =
+  app.core.problem;
+const { buildExpectedNext, computeStandardChoice, tableauOptimal } =
+  app.core.simplex;
+const { buildInitialTableau, phaseOneModel, rebuildTableauChain } =
+  app.core.phases;
 
 test("core modules have no browser or UI dependencies", () => {
   const coreDirectory = path.join(__dirname, "..", "src", "core");
-  for (const filename of fs.readdirSync(coreDirectory).filter((name) => name.endsWith(".js"))) {
+  for (const filename of fs
+    .readdirSync(coreDirectory)
+    .filter((name) => name.endsWith(".js"))) {
     const source = fs.readFileSync(path.join(coreDirectory, filename), "utf8");
-    const withoutComments = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, "");
+    const withoutComments = source.replace(
+      /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,
+      "",
+    );
     const withoutAppInit = withoutComments.replace(/window\.App/g, "");
-    assert.doesNotMatch(withoutAppInit, /\b(?:document|localStorage|window)\b|App\.ui|App\.state/);
+    assert.doesNotMatch(
+      withoutAppInit,
+      /\b(?:document|localStorage|window)\b|App\.ui|App\.state/,
+    );
   }
 });
 
@@ -181,7 +190,9 @@ function solveTableau(problem, initial) {
 
 function makePhaseTwo(problem, tableau) {
   const cols = tableau.cols.filter((col) => col.type !== "a");
-  const cj = cols.map((col) => problem.cj[problem.cols.findIndex((x) => x.key === col.key)]);
+  const cj = cols.map(
+    (col) => problem.cj[problem.cols.findIndex((x) => x.key === col.key)],
+  );
   const initial = {
     phase: "2",
     cols,
@@ -248,14 +259,14 @@ function solveTwoPhase(preset) {
 
   const phaseTwo = makePhaseTwo(problem, phaseOne.tableau);
   assert.equal(phaseTwo.initial.phase, "2");
-  assert.equal(phaseTwo.initial.cols.some((col) => col.type === "a"), false);
-  const solved = solveTableau(
-    problem,
-    {
-      ...phaseTwo.initial,
-      ...recomputePhaseTwoStartingValues(phaseTwo.initial, phaseTwo.cj),
-    },
+  assert.equal(
+    phaseTwo.initial.cols.some((col) => col.type === "a"),
+    false,
   );
+  const solved = solveTableau(problem, {
+    ...phaseTwo.initial,
+    ...recomputePhaseTwoStartingValues(phaseTwo.initial, phaseTwo.cj),
+  });
   return {
     status: solved.unbounded ? "UNBOUNDED" : "OPTIMAL",
     ...solutionFromTableau(problem, solved.tableau, solved.unbounded),
@@ -373,8 +384,9 @@ function independentExactSolve(preset) {
     }
   }
   for (let j = 0; j < n; j++) {
-    const a = Array.from({ length: n }, (_, i) =>
-      new Fraction(i === j ? -1n : 0n, 1n),
+    const a = Array.from(
+      { length: n },
+      (_, i) => new Fraction(i === j ? -1n : 0n, 1n),
     );
     inequalities.push({ a, b: Fraction.zero() });
   }
@@ -397,7 +409,10 @@ function independentExactSolve(preset) {
   }
   const uniqueVertices = [
     ...new Map(
-      vertices.map((point) => [point.map((value) => value.toString()).join(","), point]),
+      vertices.map((point) => [
+        point.map((value) => value.toString()).join(","),
+        point,
+      ]),
     ).values(),
   ];
   if (!uniqueVertices.length) return { infeasible: true };
@@ -407,7 +422,10 @@ function independentExactSolve(preset) {
   for (const active of combinations(coneRows, n - 1)) {
     const ray = oneDimensionalNullspace(active, n);
     if (!ray) continue;
-    for (const candidate of [ray, ray.map((value) => value.mul(new Fraction(-1n, 1n)))]) {
+    for (const candidate of [
+      ray,
+      ray.map((value) => value.mul(new Fraction(-1n, 1n))),
+    ]) {
       if (
         coneRows.every((a) => {
           const value = a.reduce(
@@ -454,12 +472,15 @@ test("basis labels accept every supported column type", () => {
 });
 
 test("negative right-hand sides flip relation and normalize coefficients", () => {
-  assert.deepEqual(normalizeConstraint({ a: ["2", "-1"], b: "-5", rel: "<=" }), {
-    a: ["-2", "1"],
-    b: "5",
-    rel: ">=",
-    normalized: true,
-  });
+  assert.deepEqual(
+    normalizeConstraint({ a: ["2", "-1"], b: "-5", rel: "<=" }),
+    {
+      a: ["-2", "1"],
+      b: "5",
+      rel: ">=",
+      normalized: true,
+    },
+  );
 });
 
 test("typed columns keep inequality and equality auxiliaries in the required order", () => {
@@ -481,7 +502,10 @@ test("typed columns keep inequality and equality auxiliaries in the required ord
   };
   const initial = buildInitialTableau(problem, phaseOneModel(problem));
   assert.deepEqual(initial.basis, ["s1", "a2", "a3"]);
-  assert.deepEqual(initial.cb.map((value) => value.toString()), ["0", "-1", "-1"]);
+  assert.deepEqual(
+    initial.cb.map((value) => value.toString()),
+    ["0", "-1", "-1"],
+  );
   assert.deepEqual(
     initial.A.map((row) => row.map((value) => value.toString())),
     [
@@ -552,8 +576,113 @@ test("Phase 2 builder removes artificial columns from a feasible Phase 1 tableau
   assert.equal(phaseOne.unbounded, false);
   assert.equal(phaseTwo.error, undefined);
   assert.equal(phaseTwo.model.phase, "2");
-  assert.equal(phaseTwo.initial.cols.some((col) => col.type === "a"), false);
+  assert.equal(
+    phaseTwo.initial.cols.some((col) => col.type === "a"),
+    false,
+  );
   assert.equal(phaseTwo.initial.basis.length, phaseOne.tableau.basis.length);
+});
+
+test("tableau replay ignores typed values and rebuilds the P1 optimal tableau", () => {
+  const { problem, model } = makeProblem(PRESETS.p1);
+  const entries = [
+    { phase: model.phase, cols: model.cols, cj: model.cj, basis: ["s1", "s2"] },
+    { phase: model.phase, cols: model.cols, cj: model.cj, basis: ["s1", "x1"] },
+    { phase: model.phase, cols: model.cols, cj: model.cj, basis: ["x2", "x1"] },
+  ];
+  // The student's tableau 2 row-1 RHS of 5/2 is deliberately not part of replay input.
+  const replayed = rebuildTableauChain(problem, entries);
+  assert.equal(replayed.error, undefined);
+  assert.deepEqual(
+    replayed.tableaux[1].b.map((value) => value.toString()),
+    ["3/2", "5/2"],
+  );
+  assert.deepEqual(
+    replayed.tableaux[2].b.map((value) => value.toString()),
+    ["3", "1"],
+  );
+  const result = app.core.analysis.analyze(problem, replayed.tableaux[2], true);
+  assert.deepEqual(result.solution, ["1", "3"]);
+  assert.equal(result.objective, "9");
+});
+
+test("tableau replay builds Phase 2 from the replayed Phase 1 values", () => {
+  const { problem, model, tableau } = makeProblem({
+    z: ["1"],
+    cons: [{ a: ["1"], b: "1", rel: ">=" }],
+  });
+  const phaseOneNext = buildExpectedNext(
+    problem,
+    tableau,
+    ["x1"],
+    tableau.cj,
+    tableau.cols,
+  );
+  assert.equal(phaseOneNext.error, undefined);
+  const phaseTwoModel = app.core.phases.buildPhase2(
+    problem,
+    phaseOneNext,
+  ).model;
+  const replayed = rebuildTableauChain(problem, [
+    { phase: model.phase, cols: model.cols, cj: model.cj, basis: ["a1"] },
+    { phase: model.phase, cols: model.cols, cj: model.cj, basis: ["x1"] },
+    {
+      phase: phaseTwoModel.phase,
+      cols: phaseTwoModel.cols,
+      cj: phaseTwoModel.cj,
+      basis: ["x1"],
+    },
+  ]);
+  assert.equal(replayed.error, undefined);
+  assert.deepEqual(
+    replayed.tableaux[2].b.map((value) => value.toString()),
+    ["1"],
+  );
+  assert.deepEqual(
+    replayed.tableaux[2].A.map((row) => row.map((value) => value.toString())),
+    [["1", "-1"]],
+  );
+});
+
+test("negative RHS prevents an apparently optimal P1 wrong-row pivot", () => {
+  const { problem, tableau } = makeProblem(PRESETS.p1);
+  const wrongLeavingRow = buildExpectedNext(
+    problem,
+    tableau,
+    ["x1", "s2"],
+    tableau.cj,
+    tableau.cols,
+  );
+  assert.deepEqual(
+    wrongLeavingRow.b.map((value) => value.toString()),
+    ["4", "-3"],
+  );
+  assert.equal(
+    wrongLeavingRow.cjz.every((value) => !value.isPos()),
+    true,
+  );
+  assert.equal(tableauOptimal(problem, wrongLeavingRow), false);
+  const result = app.core.analysis.analyze(problem, wrongLeavingRow, true);
+  assert.equal(result.status, "Infeasible basis (wrong leaving row)");
+  assert.equal(result.infeasibleBasis, true);
+  assert.equal(
+    app.core.analysis.analyze(problem, wrongLeavingRow, false).status,
+    "Infeasible basis (wrong leaving row)",
+  );
+});
+
+test("tableau replay rejects missing or invalid basis labels", () => {
+  const { problem, model } = makeProblem(PRESETS.p1);
+  const replayed = rebuildTableauChain(problem, [
+    { phase: model.phase, cols: model.cols, cj: model.cj, basis: ["s1", "s2"] },
+    {
+      phase: model.phase,
+      cols: model.cols,
+      cj: model.cj,
+      basis: ["s1", "not-a-variable"],
+    },
+  ]);
+  assert.match(replayed.error, /Tableau 2/);
 });
 
 test("pure comparison accepts dash ratios for non-positive pivot entries", () => {
@@ -610,11 +739,23 @@ test("pivot explanations use exact values across consecutive simplex iterations"
   assert.equal(first.error, undefined);
   assert.equal(first.explanations.current.a[0][1].calculation, "1 ÷ 2 = 1/2");
   assert.equal(first.explanations.current.b[0].calculation, "5 ÷ 2 = 5/2");
-  assert.equal(first.explanations.current.a[1][0].calculation, "1 − (1 × 1) = 0");
-  assert.equal(first.explanations.current.b[1].calculation, "4 − (1 × 5/2) = 3/2");
+  assert.equal(
+    first.explanations.current.a[1][0].calculation,
+    "1 − (1 × 1) = 0",
+  );
+  assert.equal(
+    first.explanations.current.b[1].calculation,
+    "4 − (1 × 5/2) = 3/2",
+  );
   assert.equal(first.explanations.current.basis[0].result, "x1");
-  assert.equal(first.explanations.current.zj[1].calculation, "3 × 1/2 + 0 × 1/2 = 3/2");
-  assert.equal(first.explanations.current.zval.calculation, "3 × 5/2 + 0 × 3/2 = 15/2");
+  assert.equal(
+    first.explanations.current.zj[1].calculation,
+    "3 × 1/2 + 0 × 1/2 = 3/2",
+  );
+  assert.equal(
+    first.explanations.current.zval.calculation,
+    "3 × 5/2 + 0 × 3/2 = 15/2",
+  );
   assert.equal(first.explanations.current.cjz[1].calculation, "2 − 3/2 = 1/2");
   assert.equal(first.explanations.previous.ratio[0].calculation, "5 ÷ 2 = 5/2");
   assert.equal(first.explanations.previous.ratio[1].calculation, "4 ÷ 1 = 4");
@@ -627,9 +768,18 @@ test("pivot explanations use exact values across consecutive simplex iterations"
     first.cols,
   );
   assert.equal(second.error, undefined);
-  assert.equal(second.explanations.current.a[1][1].calculation, "1/2 ÷ 1/2 = 1");
-  assert.equal(second.explanations.current.b[0].calculation, "5/2 − (1/2 × 3) = 1");
-  assert.equal(second.explanations.previous.ratio[0].calculation, "5/2 ÷ 1/2 = 5");
+  assert.equal(
+    second.explanations.current.a[1][1].calculation,
+    "1/2 ÷ 1/2 = 1",
+  );
+  assert.equal(
+    second.explanations.current.b[0].calculation,
+    "5/2 − (1/2 × 3) = 1",
+  );
+  assert.equal(
+    second.explanations.previous.ratio[0].calculation,
+    "5/2 ÷ 1/2 = 5",
+  );
 });
 
 test("ratio explanation excludes non-positive entering-column coefficients", () => {
